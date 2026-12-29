@@ -82,6 +82,9 @@ function api(a) {
       check(a.me===me && a.turn===g.turn && a.round===g.round && a.phase===g.phase,'Ruch wygasł')
       if (room.local) g.now=member.last
       act(g,me,cmd)
+      if (room.local && cmd.kind==='next') {
+        while (g.phase==='Rozliczenie') act(g,g.actor,cmd)
+      }
     }
     room.actions.add(a.key)
   }
@@ -90,10 +93,9 @@ function api(a) {
     game:room.g && view(room.g,seat(room,index))}
 }
 const files={
-  '/battle.js':'battle.js','/arena.js':'arena.js','/pixels.js':'pixels.js',
   '/avatars.png':'assets/avatars.png',
   '/setup.css':'setup.css','/setup.js':'setup.js','/logo.svg':'logo.svg',
-  '/preparation.js':'preparation.js','/preparation.css':'preparation.css',
+  '/intrigue.js':'intrigue.js',
   '/trade.js':'trade.js','/market.js':'market.js','/market.css':'market.css',
   ...Object.fromEntries(['cook','shaman','hob','scavenger','troll'].map(id=>['/'+id+'.png','assets/'+id+'.png'])),
   '/rat.png':'assets/rat-v2.png','/ogre.png':'assets/ogre-v2.png',

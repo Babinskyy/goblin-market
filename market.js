@@ -1,4 +1,4 @@
-import {items, jobs, label, resources, rules, units} from './rules.js'
+import {amounts, jobs, label, resources, rules, units} from './rules.js'
 
 // Source rectangles on the supplied 1672 × 941 reference sheets.
 const atlas = {
@@ -25,20 +25,20 @@ export function stock(values,bonus=-1) {
     ${art(['coin','ration','bar'][i])}${n}<span class="sr"> ${resources[i]}</span></span>`).join('')}</span>`
 }
 function queue(g,room) {
-  const ids=[...g.order,...g.players.filter(v=>!v.hp).map(v=>v.id)]
+  const ids=g.order
   return `<aside class="queue"><h2>Kolejność</h2>${ids.map(id=>{
-    const v=g.players[id], current=g.offer?g.offer.pending.includes(id):g.actor===id
-    const status=!v.hp?'Eliminacja':g.phase==='Handel'?
+    const v=g.players[id], shared=['Intrygi','Rozliczenie'].includes(g.phase)
+    const current=shared?(room.local?g.actor===id:!v.ready):g.phase!=='Koniec' && (g.offer?g.offer.pending.includes(id):g.actor===id)
+    const status=shared?(v.ready?'Gotowy':current?'W toku':'Czeka'):g.phase==='Koniec'?'Koniec':g.phase==='Handel'?
       [g.offer?.seller===id?'Sprzedaje':current?'Ruch':g.offer?.bids[id]?'Kupuje':'Czeka',v.ready?'Gotowy':''].filter(Boolean).join(' · '):
-      current?'Teraz':g.phase==='Przygotowanie'?(g.order.indexOf(id)<g.order.indexOf(g.actor)?'Gotowy':'Czeka'):v.passed?'Koniec zakupów':
-      jobs[v.job]?.[0] || 'Czeka'
+      current?'Teraz':v.passed?'Koniec zakupów':jobs[v.job]?.[0] || 'Czeka'
     return `<details id="camp${id}" class="${current?'current':''}">
       <summary><span class="owner">${v.name}${!room.local&&g.me===id?' (Ty)':''}</span>
-      <span class="health">${art('heart')}${v.hp}</span>
+      <span class="health">★ ${v.prestige}</span>
       <span class="condition">${current?'▶ ':''}${status}${!room.local&&!room.members[id].online?' · offline':''}</span>
       ${stock(v.stock)}<span class="camp-size">Obóz ${v.army.length}/${rules.camp}</span></summary>
       <div>${v.army.map(label).join('<br>')||'Pusty obóz'}
-      <hr>${v.items.map(i=>items[i.type][0]).join(', ')||'Bez sprzętu'}</div></details>`
+</div></details>`
   }).join('')}</aside>`
 }
 function cage(u,selected) {
@@ -57,7 +57,7 @@ function inspection(g,u,btn) {
       ${btn('Zakończ zakupy',{kind:'pass'})}</div>`:''
   return `<div class="inspection" aria-live="polite">
     <div><h2>${d.name} <small>#${u.id}</small></h2>
-    <div class="attributes">${art('sword')}${d.atk} ATK ${art('heart')}${d.hp} HP ${art('ration')}${d.food} żywn.</div></div>
+    <div class="attributes">${d.power} siły ${art('ration')}${d.food} żywn.</div></div>
     <div>${d.info}<div class="age">Na targu ${u.age+1}/${rules.lifetime} rund · ${u.age+1===rules.lifetime?'Ostatnia szansa':
       'Za rundę '+Math.max(d.min,u.price-rules.discount)+' złota'}</div></div>${controls}</div>`
 }
@@ -82,9 +82,14 @@ export function renderMarket(g,room,selected,btn) {
 export function renderBoard(g,room,turn,hint,content) {
   const p=g.players[g.me]
   return `<div class="market">
-    <div class="hud"><b>Runda ${g.round}</b><h1>${g.phase}</h1>${stock(p.stock)}</div>
+    <div class="hud"><b>Runda ${g.round}/${rules.rounds}</b><h1>${g.phase} <button type="button" id="help" aria-label="Ściąga na tę fazę" title="Co teraz zrobić?">?</button></h1>${stock(p.stock)}</div>
     <div class="turn-line"><strong>${turn}</strong><span>${hint}</span>
-      ${room.local?'':'<b id="clock"></b>'}</div>
+      ${room.local||g.phase==='Koniec'?'':'<b id="clock"></b>'}</div>
+    <div class="notice">${g.event}</div>
+    <div class="sites">${g.sites.map(s=>`<article>
+      <small>${s.metal?'Kontrakt · koszt '+s.metal+' metalu':'Wyprawa'}</small>
+      <h2>${s.name} <strong>★ ${s.points}</strong></h2>
+      <span data-score="${s.key}"></span>Min. ${s.min} siły · ${amounts(s.loot)}</article>`).join('')}</div>
     <div class="board"><div class="stall">${content}</div>${queue(g,room)}</div>
     <details id="my-camp"><summary>Twój obóz · ${p.name} · ${p.army.length}/${rules.camp}</summary>
       <div class="roster">${p.army.map(v=>`<div>${art(v.type)}${label(v)}</div>`).join('')||'Pusty obóz'}</div></details>

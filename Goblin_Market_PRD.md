@@ -275,7 +275,7 @@ Przykład. Watażka A ma 6 HP i traci ostatniego wojownika w przegranej bitwie. 
 
 | Ekran | Wymagania |
 | --- | --- |
-| Lobby | Kod pokoju, 2–4 miejsca, gotowość, start, ostrzeżenie o motywie niewolnictwa i przemocy. |
+| Lobby | Kod pokoju, 2–4 miejsca, gotowość, start. |
 | Taktyka | Trzy ilustrowane akcje z pełnym dochodem. Po ostatnim wyborze wspólna animacja wypłaty. |
 | Targ | Sześć klatek, cenówki, podgląd zdolności, „Kup” i „Zakończ zakupy”. Po zakupie otwarcie kraty, wymiana więźnia i usunięcie wszystkich oznaczeń zakończenia zakupów. |
 | Handel | Jeden stół, koszyki obu stron, etap i czas oferty, zgłoszeni kupcy, porównanie zapłat, historia i osobny przycisk „Gotowy”. |

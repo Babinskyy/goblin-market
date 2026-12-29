@@ -8,7 +8,7 @@ async function request(data) {
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/client.js','/arena.js','/pixels.js','/battle.js','/setup.css','/setup.js','/logo.svg','/avatars.png','/rules.js','/style.css','/market.js','/trade.js','/preparation.js','/preparation.css','/market.css','/atlas.png','/rat.png','/cook.png','/scene.png','/hob.png','/shaman.png','/scavenger.png','/ogre.png','/troll.png']) assert.ok((await fetch(url+path)).ok)
+for (const path of ['/','/client.js','/intrigue.js','/setup.css','/setup.js','/logo.svg','/avatars.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/atlas.png','/rat.png','/cook.png','/scene.png','/hob.png','/shaman.png','/scavenger.png','/ogre.png','/troll.png']) assert.ok((await fetch(url+path)).ok)
 for (const local of [true,false]) for (const n of [2,3,4]) {
   const names=['A','B','C','D'].slice(0,n)
   const host=await request({kind:'create',name:'A',names:local?names:undefined})
@@ -22,12 +22,12 @@ for (const local of [true,false]) for (const n of [2,3,4]) {
   for(let i=0;i<400 && g.phase!=='Koniec';i++) {
     const me=g.actor
     const session=local?host:sessions[me]
-    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Przygotowanie:'lock'}[g.phase]
-    const payload={...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,cmd:{kind,id:1}}
+    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Intrygi:'lock',Rozliczenie:'next'}[g.phase]
+    const payload={...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,cmd:{kind,id:1,orders:[{id:g.players[me].army[0].id,key:g.sites[0].key}]}}
     g=(await request(payload)).game
     if (!i) assert.equal((await request(payload)).game.turn,g.turn)
   }
   assert.equal(g.phase,'Koniec')
-  assert.ok(g.reports.length)
+  assert.equal(g.reports.length,8)
   console.log(local?'local':'room',n,'players',g.round,'rounds')
 }

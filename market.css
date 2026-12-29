@@ -255,3 +255,30 @@ details[open] .camp-size:before {content:'▾ '}
   #want .trade-units {grid-template-columns:repeat(4,minmax(0,1fr))}
   #want .trade-units>div {justify-content:space-between}
 }
+
+.market #help {border-radius:50%;width:28px;height:28px;padding:0;vertical-align:middle;font: bold 16px monospace;color:#e3cda9;box-shadow:none}
+.market #help:hover {color:#23111a}
+#cheat {background:#241626;color:#ffe9bb;border:2px solid #aa7459;max-width:min(92vw,490px);padding:22px}
+#cheat::backdrop {background:#08030ccf}
+#cheat button {float:right}
+#cheat h2,.market .sites strong,.market .health,.notice {color:#ffc453}
+.notice {font-size:14px;margin-bottom:5px}
+.sites {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.market .sites article {padding:6px 12px;border-width:1px;background:linear-gradient(115deg,#342034,#201426);font-size:14px}
+.sites h2 {display:flex;justify-content:space-between;font-size:16px;flex-wrap:wrap}
+.sites [data-score] {color:#a7e09c}
+.orders label,.commit {display:flex;align-items:center;gap:12px;margin:0;padding:9px;background:#231626;border-bottom:1px solid #57364d}
+.orders label {flex-wrap:wrap}
+.orders .art {width:54px;height:54px;object-fit:contain}
+.orders small {display:block}
+.orders select {background:#100a17;color:#ffe9bb;border-color:#956583;margin-left:auto}
+.commit {justify-content:space-between;flex-wrap:wrap;position:sticky;bottom:0;background:#392136}
+.handoff {text-align:center;padding:40px 10px}
+.handoff button,.stall section h2 {margin-bottom:12px}
+.market .handoff button {margin-top:20px}
+@media(max-width:720px){
+  .sites {grid-template-columns:1fr;gap:4px}
+  .sites h2 {display:inline;margin:0 6px;font-size:14px}
+  .market .sites article {padding:4px 8px}
+  .orders select {width:100%}
+}

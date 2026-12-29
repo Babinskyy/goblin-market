@@ -14,7 +14,6 @@ function frame(content) {
       <img src="/shaman.png" alt="">
     </div>
     ${content}
-    <small>Gra zawiera motywy niewolnictwa i przemocy.</small>
   </div>`
 }
 
@@ -23,8 +22,8 @@ function option(name,value,text,checked) {
 }
 
 export function renderHome() {
-  return frame(`<h1>Ostatni żywy watażka wygrywa</h1>
-    <p>Rekrutuj na targu, handluj i ustaw oddział do bitwy.</p>
+  return frame(`<h1>Zdobądź największy prestiż w 8 rundach</h1>
+    <p>Zbuduj gang, zdobywaj kontrakty i przechytrz rywali na wyprawach.</p>
     <form id="setup">
       <div class="setup-options modes" role="group" aria-label="Tryb gry">
         ${modes.map(([id,text])=>option('mode',id,text,id==='local')).join('')}

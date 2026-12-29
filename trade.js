@@ -69,10 +69,10 @@ function offer(g,btn,submit) {
 export function renderTrade(g,room,btn,submit) {
   const p=g.players[g.me], o=g.offer
   const active=o?o.pending.includes(p.id):g.actor===p.id
-  const turn=!p.hp?'Obserwujesz':room.local?'Steruje · '+p.name:active?'Twój ruch · '+p.name:'Czekasz · '+p.name
+  const turn=room.local?'Steruje · '+p.name:active?'Twój ruch · '+p.name:'Czekasz · '+p.name
   const hint=o?'Ruch · '+o.pending.map(id=>g.players[id].name).join(', '):
     active?'Wybierz przynajmniej jeden składnik po każdej stronie.':g.players[g.actor].name+' przygotowuje ofertę.'
-  const ready=p.hp && (!room.local||!o)?btn(p.ready?'Cofnij gotowość':'Gotowy · zakończ handel',{kind:'ready'}):''
+  const ready=(!room.local||!o)?btn(p.ready?'Cofnij gotowość':'Gotowy · zakończ handel',{kind:'ready'}):''
   const content=o?offer(g,btn,submit):active?
     `<div class="exchange">${basket(p,'give','Oddaję')}${basket(p,'want','Oczekuję')}
       <div class="trade-review"><div id="preview" aria-live="polite"></div>

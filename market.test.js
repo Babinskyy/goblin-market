@@ -1,3 +1,4 @@
+import {planning,summary,guide,budget} from './intrigue.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -119,4 +120,29 @@ test('offer, bidding, reservations and seller choice',()=>{
   assert.deepEqual(choices.map(cmd=>cmd.id).sort(),[b,c].sort())
   act(g,a,choices[0])
   assert.equal(g.offer,null)
+})
+
+test('contextual help, private handoff, plan costs and shared final ranking',()=>{
+  const g=game(['A','B']), room={local:true}
+  const btn=text=>text
+  for (let i=0;i<100;i++) {
+    const v=view(g,g.actor)
+    const html=g.phase==='Handel'?renderTrade(v,room,btn):
+      g.phase==='Intrygi'?planning(v,room,btn,{},false):
+      ['Rozliczenie','Koniec'].includes(g.phase)?summary(v,room,btn):render(g).html
+    assert.match(html,/id="help"/)
+    assert.doesNotMatch(html+guide(v),/undefined|NaN/)
+    if (g.phase==='Koniec') {
+      assert.match(html,/Wspólne zwycięstwo/)
+      return
+    }
+    if (g.phase==='Intrygi') {
+      assert.doesNotMatch(planning(v,room,btn,{},true),/data-order/)
+      assert.match(html,/data-order/)
+      assert.equal(budget(v,{[v.players[v.me].army[0].id]:'guard'}).food,1)
+    }
+    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Intrygi:'lock',Rozliczenie:'next'}[g.phase]
+    act(g,g.actor,{kind,id:0,orders:[]})
+  }
+  assert.fail('Expected final ranking')
 })

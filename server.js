@@ -89,7 +89,12 @@ function api(a) {
     members:room.members.map(({name,ready},i)=>({name,ready,online:online(room,member.last).includes(i)})),
     game:room.g && view(room.g,seat(room,index))}
 }
-const files={'/':'index.html','/client.js':'client.js','/rules.js':'rules.js','/style.css':'style.css'}
+const files={
+  '/market.js':'market.js','/market.css':'market.css',
+  ...Object.fromEntries(['rat','shaman','hob','scavenger','ogre'].map(id=>['/'+id+'.png','assets/'+id+'.png'])),
+  '/scene.png':'docs/art-reference/rekrutacja.png',
+  '/atlas.png':'docs/art-reference/jednostki-i-przedmioty.png',
+  '/':'index.html','/client.js':'client.js','/rules.js':'rules.js','/style.css':'style.css'}
 export const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   try {
@@ -105,7 +110,9 @@ export const server=createServer(async(req,res)=>{
       res.end(JSON.stringify(api(JSON.parse(body))))
     } else if (Object.hasOwn(files,req.url)) {
       const file=files[req.url]
-      res.setHeader('Content-Type',file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html')
+      const type=file.split('.').pop()
+      res.setHeader('Content-Type',({js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',svg:'image/svg+xml'})[type])
+      if (type==='png') res.setHeader('Cache-Control','private, max-age=3600')
       res.end(await readFile(new URL(file,import.meta.url)))
     } else res.writeHead(404).end()
   } catch (e) {

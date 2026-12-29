@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 
-const url='http://127.0.0.1:3000'
+const url='http://127.0.0.1:'+(process.env.PORT||3000)
 async function request(data) {
   const res=await fetch(url+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
   const result=await res.json()
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/client.js','/rules.js','/style.css']) assert.ok((await fetch(url+path)).ok)
+for (const path of ['/','/client.js','/rules.js','/style.css','/market.js','/market.css','/atlas.png','/rat.png','/scene.png','/hob.png','/shaman.png','/scavenger.png','/ogre.png','/troll.png']) assert.ok((await fetch(url+path)).ok)
 for (const local of [true,false]) for (const n of [2,3,4]) {
   const names=['A','B','C','D'].slice(0,n)
   const host=await request({kind:'create',name:'A',names:local?names:undefined})

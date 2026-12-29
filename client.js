@@ -1,3 +1,4 @@
+import {renderMarket} from './market.js'
 import {jobs,units,items,label,cost,amounts,resources,rules} from './rules.js'
 
 const $=s=>document.querySelector(s)
@@ -11,10 +12,22 @@ const btn=(text,action,disabled=false,primary=false)=>{
 }
 const option=(id,text,selected)=>`<option value="${id}" ${selected?'selected':''}>${text}</option>`
 const error=text=>$('#error').textContent=text
+let selectedUnit
 main.onclick=e=>{
-  if (e.target.dataset.action!==undefined && !busy) {
+  const cage=e.target.closest('[data-unit]')
+  if (cage && !busy) {
+    selectedUnit=Number(cage.dataset.unit)
+    const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
+    handlers=[]
+    main.innerHTML=play()
+    for (const id of open) if (id) document.getElementById(id).open=true
+    main.querySelector('[data-unit="'+selectedUnit+'"]').focus({preventScroll:true})
+    return
+  }
+  const button=e.target.closest('[data-action]')
+  if (button && !busy) {
     error('')
-    handlers[e.target.dataset.action]()
+    handlers[button.dataset.action]()
   }
 }
 main.onchange=e=>{
@@ -65,12 +78,14 @@ async function refresh(data={kind:'state'}) {
     const draft=same?[...main.querySelectorAll('fieldset input')].map(i=>[i.id,i.value,i.checked]):[]
     const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
     previous=signature
+    if (room?.match!==state.match || g?.round!==state.game?.round) selectedUnit=undefined
     room=state
     g=room.game
     p=g?.players[g.me]
     handlers=[]
     $('#leave').hidden=false
     $('#status').textContent=room.local?'Wspólny komputer · bez zegara':'Pokój '+session.code+' · '+room.members[room.index].name
+    document.body.classList.toggle('at-market',isMarket())
     main.innerHTML=g?play():lobby()
     for (const [id,value,checked] of draft) {
       const input=document.getElementById(id)
@@ -129,14 +144,8 @@ function players() {
       ${v.army.map(u=>label(u)).join('<br>')}<hr>${v.items.map(i=>items[i.type][0]).join(', ')||'Bez sprzętu'}</details></article>`
   }).join('')+'</div>'
 }
-function market() {
-  const mine=g.actor===p.id, buy=g.phase==='Rekrutacja'
-  return `<section><h2>${buy?'Rekrutacja':'Wybierz dochód na tę rundę'}</h2>
-  ${buy?`<p>Zakup odnawia klatkę i przywraca wszystkich do kolejki.</p>${mine?btn('Zakończ zakupy',{kind:'pass'}):''}`:
-    jobs.map(([job,a],id)=>btn(job+' · '+amounts(a),{kind:'job',id},!mine,true)).join(' ')}
-  <h2 style="margin-top:16px">Wspólny targ</h2><div class="grid">${g.market.map(u=>
-    `<article><b>${label(u)}</b> · ${u.price} złota ${u.age?'· wiek '+u.age:''}
-    ${stats(u)}<div>${buy&&mine?btn('Kup za '+u.price,{kind:'buy',id:u.id,price:u.price},p.stock[0]<u.price||p.army.length>=10,true):''}</div></article>`).join('')}</div></section>`
+function isMarket() {
+  return g?.phase==='Taktyka' || g?.phase==='Rekrutacja'
 }
 function basket(key,title,want=false,initial={stock:[0,0,0],ids:[]},fixed=false) {
   const number=(id,n,max)=>`<input id="${key}-${id}" type="number" min="0" max="${max}" value="${n}" ${fixed?'disabled':''}>`
@@ -230,14 +239,15 @@ function play() {
   const end=g.phase==='Koniec'
   const title=end?(g.order.length?'Wygrywa '+name(g.order[0]):'Remis partii'):
     g.phase+' · '+(g.offer?'Odpowiada '+g.offer.pending.map(name).join(', '):'Ruch — '+name(g.actor))
-  return `<section><h1>Runda ${g.round} · ${title}</h1>
+  const board=isMarket()?renderMarket(g,room,selectedUnit,btn):`<section><h1>Runda ${g.round} · ${title}</h1>
     ${!end&&!room.local?'<b id="clock"></b> · ':''}
     ${!end?'Kolejność — '+g.order.map(name).join(' → '):''}
     ${room.local&&!end?' · Steruje '+p.name:!p.hp?' · Obserwujesz':''}
     ${end&&room.host?btn(room.local?'Rewanż':'Powrót do lobby',{kind:'reset'},false,true):''}
     </section>${players()}
     ${end?'':g.phase==='Handel'?'<section>'+trading()+'</section>':
-      g.phase==='Przygotowanie'?'<section>'+preparation()+'</section>':market()}
+      '<section>'+preparation()+'</section>'}`
+  return `${board}
     ${reports()}
     <details id="history"><summary>Historia rund i transakcji</summary><div class="log">${[...g.history].reverse().map(e=>'R'+e.round+' · '+e.text).join('\n')}</div></details>
     <details id="guide"><summary>Zasady i jednostki</summary>

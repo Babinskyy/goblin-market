@@ -10,12 +10,12 @@ export const jobs = [
 ]
 export const units = Object.fromEntries([
   ['warrior','Goblin wojownik',6,2,1,3,1,4,'+1 ATK za każdego innego goblina w rzędzie.'],
-  ['hob','Hobgoblin',10,3,2,6,2,2,'Pozostałe gobliny mają +1 ATK.'],
+  ['hob','Hobgoblin',6,3,2,4,1,2,'Pozostałe gobliny mają +1 ATK.'],
   ['troll','Troll',24,6,3,9,5,2,'Atakuje w parzystych taktach i leczy się o 2.'],
   ['rat','Szczur bojowy',4,3,1,3,1,3,'Atakuje z obu rzędów, najpierw tył.'],
   ['shaman','Szaman',8,1,2,7,3,2,'W parzystych taktach leczy najbardziej rannego o 3.'],
   ['sapper','Goblin saper',5,2,1,3,1,2,'Po wyłączeniu zadaje 4 obrażenia całemu wrogiemu frontowi.'],
-  ['scavenger','Padlinożerca',8,2,1,5,1,2,'+1 ATK za każdą wyłączoną jednostkę.'],
+  ['scavenger','Padlinożerca',8,2,1,5,1,2,'Goblin. +1 ATK za każdą wyłączoną jednostkę po obu stronach.'],
   ['witch','Wiedźma',7,2,2,6,2,2,'Dystans. Cel otrzymuje połowę leczenia przez 3 takty.'],
   ['orc','Ork tarczownik',13,3,2,6,2,2,'−1 obrażeń od ataku bezpośredniego, minimum 1.'],
   ['archer','Goblin łucznik',6,3,1,5,1,2,'Atakuje z obu rzędów.'],
@@ -23,7 +23,7 @@ export const units = Object.fromEntries([
   ['ogre','Ogr',19,5,3,8,4,1,'Zadaje także 2 obrażenia sąsiadom celu.'],
 ].map(([type,name,hp,atk,food,price,min,count,info]) =>
   [type,{name,hp,atk,food,price,min,count,info,
-    goblin:['warrior','hob','sapper','archer','cook'].includes(type),
+    goblin:['warrior','hob','sapper','archer','cook','scavenger'].includes(type),
     ranged:['witch','rat','archer'].includes(type)}]))
 export const items = {
   sword:['Żelazny miecz',2,'+2 ATK'],

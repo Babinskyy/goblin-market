@@ -1,0 +1,170 @@
+body.at-market {
+  --ink:#100a17; --edge:#79516a; --light:#ffe9bb; --gold:#ffbf39;
+  --frame:inset 0 0 0 2px #321d34,inset 0 0 0 3px #55344b;
+  background:#0d0812; color:var(--light); max-width:1420px;
+  padding:0 clamp(10px,2vw,30px) 28px;
+}
+.at-market header {font-size:13px;border:none;color:#c6a9b5;padding:7px 0}
+.at-market header strong {color:#ebc9a1;font-size:19px}
+.at-market button,.at-market section,.at-market article {
+  border-radius:0;background:#211525;border:2px solid var(--edge);
+  color:var(--light)
+}
+.at-market button {margin:0;box-shadow:inset 0 2px #91687b,inset 0 -3px #0f0915;font-weight:bold}
+.at-market button.primary,.at-market button:enabled:hover {
+  background:#ffb523;color:#23111a;border-color:#ffe7a0;
+  box-shadow:inset 0 -4px #b75916,inset 0 3px #ffda61;outline:none
+}
+.at-market button:focus-visible {outline:3px solid white;outline-offset:2px;z-index:2}
+.at-market small,.at-market .muted {color:#ceacb4}
+.at-market summary {color:#f3d9b6}
+.at-market #leave {padding:4px 10px}
+.at-market main>details,.market>details {border-top:1px solid #553449;padding:5px 0;margin-top:8px}
+.market {font-size:15px;line-height:1.35}
+.market h1,.market h2,.market .hud,.market .tag,.market .stock,.market .health {
+  font-family:'DejaVu Sans Mono',monospace;font-weight:900;margin:0
+}
+.market h1,.market h2,.market .hud {text-transform:uppercase;letter-spacing:.045em}
+.market .sr {width:1px;height:1px;position:absolute;overflow:hidden;clip-path:inset(50%)}
+.market .art {display:block;flex:none;image-rendering:pixelated;pointer-events:none}
+.market .stock,.market .stock>span,.market .health,.market .attributes {
+  display:inline-flex;align-items:center;gap:.32em;white-space:nowrap
+}
+.market .stock {gap:.85em}
+.stock .art,.attributes .art,.health .art,.tag .art {width:1.28em;height:1.28em}
+.market .hud,.market .inspection,.market .queue,.market .tactics {
+  background:#170e1d;border:2px solid var(--edge);box-shadow:var(--frame)
+}
+.market .hud {
+  display:grid;grid-template-columns:1fr 1.3fr 1fr;align-items:center;padding:8px 20px;
+  font-size:clamp(17px,1.8vw,26px);text-shadow:2px 3px #050207
+}
+.hud h1 {font-size:1.3em;text-align:center;color:#fff0c1}
+.hud .stock {justify-self:end}
+.turn-line,.prompt {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.turn-line {padding:9px 4px;color:#dabec2}
+.turn-line strong,.turn-line b {color:var(--gold);font-size:16px}
+.turn-line b {margin-left:auto}
+.market .board {display:grid;grid-template-columns:minmax(0,1fr) clamp(200px,17vw,248px);gap:12px}
+.stall {min-width:0}
+.scene {
+  position:relative;display:grid;grid-template-columns:repeat(6,1fr);
+  padding:9.1% 5.85% 2.2%;isolation:isolate;
+  background:#190e1c url('/scene.png') center 28.1% / 100% auto no-repeat;
+  aspect-ratio:1672/636;
+}
+.scene:before {
+  content:"";position:absolute;inset:23% 5.8% 12%;background:#130b18;z-index:-1
+}
+.market .cage,.market .cage:enabled:hover {
+  position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;
+  background:none;color:var(--light);border:0;box-shadow:none;padding:0;
+  font-size:clamp(11px,1.02vw,15px)
+}
+.cell {
+  flex:1;position:relative;display:grid;place-items:center;
+  background:linear-gradient(#100816,#310c2b 62%,#180b1e);
+  border:clamp(3px,.44vw,7px) solid #73506a;
+  box-shadow:inset 0 0 0 2px #2c1729,0 0 0 2px #0b0611;
+  margin:2% 2.8% 13%;
+}
+.cell>.art {width:100%;height:auto;position:absolute;bottom:8%}
+/* Both giants stand just inside the bottom rail. Each rail extends 2% + 5px inward. */
+.cell>.ogre,.cell>.troll {bottom:calc(2% + 5px);left:0}
+.cell>.troll {height:calc(96% - 10px);object-fit:contain;object-position:center bottom}
+.cell>.ogre {height:calc(90% - 10px)}
+.roster .art.troll {width:auto;height:78px}
+.roster .art.ogre {width:70px}
+.cell:before,.cell:after {
+  content:"";position:absolute;left:-5%;width:110%;height:6%;z-index:1;
+  background:radial-gradient(circle,#241524 0 15%,transparent 17%) 0 50% / 16.66% 100%,#905e78;
+  border-top:2px solid #bf8fa0;border-bottom:3px solid #382537
+}
+.cell:before {top:-4%}
+.cell:after {bottom:-4%}
+.rails {
+  position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 11%,#0a0613 11% 12%,#ad7f8e 12% 13%,#674760 13% 16%,#120e1c 16% 17%,transparent 17% 81%,#150e19 81% 82%,#99768a 82% 83%,#553c53 83% 86%,#130c18 86% 87%,transparent 87%);
+  opacity:.86
+}
+[data-phase="Rekrutacja"] .cage:is([aria-pressed=true],:hover) .cell {
+  border-color:#ffb720;box-shadow:0 0 0 2px #311508,inset 0 0 16px #cd561180
+}
+[data-phase="Rekrutacja"] .cage:is([aria-pressed=true],:hover) .cell:before,
+[data-phase="Rekrutacja"] .cage:is([aria-pressed=true],:hover) .cell:after {
+  background-color:#ffb920;border-color:#ffe983 #ffcf38 #a74d16
+}
+.tag {
+  display:flex;align-items:center;justify-content:center;gap:.22em;
+  position:absolute;bottom:0;left:50%;transform:translate(-50%,74%);z-index:2;
+  background:#f7c788;color:#160c10;font-size:clamp(15px,1.4vw,22px);
+  padding:0 .55em;border:2px solid #1e0e16;box-shadow:inset 0 -3px #cf874c
+}
+.tag s {font-size:.77em;color:#80392a}
+.unit-name {
+  background:#110916ee;padding:4px 0;white-space:nowrap;letter-spacing:-.02em;
+  text-shadow:1px 2px #000
+}
+[data-phase="Rekrutacja"] .cage[aria-pressed=true] .unit-name {color:var(--gold)}
+.market .inspection {display:flex;align-items:center;gap:20px;padding:14px 18px;min-height:96px}
+.inspection>div:first-child {flex-shrink:0}
+.inspection h2 {font-size:18px}
+.attributes {font-weight:bold;margin-top:7px}
+.attributes .art:not(:first-child) {margin-left:7px}
+.age,.prompt span,.condition {color:#d2afbb;font-size:13px;margin-top:4px}
+.purchase {display:grid;gap:6px;min-width:160px;margin-left:auto}
+.purchase button {padding:8px 10px}
+.market .tactics {margin-top:10px;padding:14px}
+.prompt {justify-content:space-between;margin-bottom:12px}
+.prompt h2 {font-size:17px}
+.choices {display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.choices button {display:flex;align-items:center;justify-content:center;gap:6%;padding:10px 4px;background:#312035}
+.choices button>.art {width:23%;height:auto;max-width:70px}
+.choices button>span {display:grid;justify-items:start;gap:6px;font-size:clamp(14px,1.15vw,18px)}
+.choices .boost {color:var(--gold)}
+.choices button:is(:enabled:hover,.primary) .boost {color:#711f14}
+.choices button.primary:disabled {opacity:1}
+.market .queue {padding:12px;align-self:start}
+.queue h2 {font-size:17px;text-align:center;margin:3px 0 12px}
+.queue details {background:#241728;border:1px solid #59364f;margin:6px 0 0}
+.queue .current {border-color:#e5a944;background:#372130}
+.queue summary {display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px;padding:10px}
+.queue .owner {overflow-wrap:anywhere;font-size:16px}
+.queue .health {font-size:15px}
+.queue .condition,.queue .stock,.queue .camp-size {grid-column:1/-1}
+.queue .condition {margin:0}
+.current .condition {color:var(--gold)}
+.queue .stock {margin:6px 0 2px;font-size:14px;gap:.65em;flex-wrap:wrap}
+.camp-size {font-size:13px;color:#cfaebb}
+.camp-size:before {content:'▸ '}
+details[open] .camp-size:before {content:'▾ '}
+.queue details>div {padding:0 10px 10px;font-size:13px}
+.roster {display:flex;flex-wrap:wrap;gap:12px}
+.roster>div {display:flex;align-items:center;gap:8px}
+.roster .art {width:54px;height:auto}
+@media(max-width:1080px){
+  .market .board {grid-template-columns:1fr}
+  .market .queue {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:0}
+  .queue h2 {grid-column:1/-1;text-align:left;margin:0}
+  .queue details {margin:0}
+  .market .inspection {flex-wrap:wrap;gap:10px}
+  .inspection>div:nth-child(2) {flex:1;min-width:180px}
+}
+@media(max-width:800px){
+  .market .hud {grid-template-columns:1fr auto;padding:10px;font-size:16px}
+  .hud h1 {grid-row:2;grid-column:1/-1;margin-top:6px}
+  .scene {grid-template-columns:repeat(3,1fr);aspect-ratio:auto;gap:8px 0;padding:14% 3% 3%;background-position:center top;background-size:100% auto;background-image:none}
+  .scene:before {inset:0;background:url('/scene.png') center 10% / 100% auto no-repeat;height:20vw}
+  .cell {aspect-ratio:1/1.1;flex:none}
+  .market .cage {font-size:clamp(10px,2.4vw,14px)}
+  .unit-name {white-space:normal}
+  .choices {grid-template-columns:1fr}
+  .choices button>.art {width:50px}
+  .choices button>span {flex:1;display:flex;align-items:center;justify-content:space-between}
+  .choices button {padding:6px 12px;gap:10px}
+  .choices .stock {gap:6px}
+  .purchase {display:flex;flex-wrap:wrap;margin:0}
+  .turn-line,.prompt {gap:4px 12px}
+  .queue summary {padding:7px}
+  .market .queue {grid-template-columns:1fr 1fr}
+}

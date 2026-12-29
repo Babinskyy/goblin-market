@@ -165,7 +165,7 @@ Wszystkie statystyki i ceny poniżej są robocze. ATK oznacza obrażenia podstaw
 | Jednostka | HP | ATK | Żywność | Cena / min. | Liczba w talii | Zdolność |
 | --- | ---: | ---: | ---: | --- | ---: | --- |
 | Goblin wojownik | 6 | 2 | 1 | 3 / 1 | 4 | +1 ATK za każdego innego żywego goblina w swoim rzędzie. |
-| Hobgoblin | 10 | 3 | 2 | 6 / 2 | 2 | Pozostałe żywe gobliny w oddziale otrzymują +1 ATK. |
+| Hobgoblin | 6 | 3 | 2 | 4 / 1 | 2 | Pozostałe żywe gobliny w oddziale otrzymują +1 ATK. |
 | Troll | 24 | 6 | 3 | 9 / 5 | 2 | Atakuje w co drugim takcie. Po własnym skutecznym ataku leczy 2 HP. |
 | Szczur bojowy | 4 | 3 | 1 | 3 / 1 | 3 | Priorytetowo atakuje tylny rząd, także z własnego tyłu. |
 | Szaman | 8 | 1 | 2 | 7 / 3 | 2 | W parzystych taktach zamiast ataku leczy najbardziej ranną żywą jednostkę o 3 HP. |
@@ -178,7 +178,7 @@ Wszystkie statystyki i ceny poniżej są robocze. ATK oznacza obrażenia podstaw
 | Ogr | 19 | 5 | 3 | 8 / 4 | 1 | Atak zadaje dodatkowo 2 DMG sąsiadom celu w jego rzędzie. |
 | **Suma ofert** | | | | | **26** | |
 
-Wojownik, hobgoblin, saper, łucznik i kucharz mają tag „goblin”. Tylko te typy korzystają z premii dla goblinów. Ta sama zasada własności, handlu, wierności i strat dotyczy wszystkich 12 typów. Watażka jest poza talią i oddziałem. Jednostki startowe pochodzą spoza talii. Bonusy kumulują się, o ile opis nie mówi inaczej. Powtórzenie tego samego efektu czasowego odnawia jego czas bez zwiększania siły.
+Wojownik, hobgoblin, saper, łucznik, kucharz i padlinożerca mają tag „goblin”. Tylko te typy korzystają z premii dla goblinów. Ta sama zasada własności, handlu, wierności i strat dotyczy wszystkich 12 typów. Watażka jest poza talią i oddziałem. Jednostki startowe pochodzą spoza talii. Bonusy kumulują się, o ile opis nie mówi inaczej. Powtórzenie tego samego efektu czasowego odnawia jego czas bez zwiększania siły.
 
 ### 7.1. Przykładowe archetypy
 

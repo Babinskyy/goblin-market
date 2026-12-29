@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+
+const url='http://127.0.0.1:3000'
+async function request(data) {
+  const res=await fetch(url+'/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  const result=await res.json()
+  assert.equal(result.error,undefined)
+  return result
+}
+for (const path of ['/','/client.js','/rules.js','/style.css']) assert.ok((await fetch(url+path)).ok)
+for (const local of [true,false]) for (const n of [2,3,4]) {
+  const names=['A','B','C','D'].slice(0,n)
+  const host=await request({kind:'create',name:'A',names:local?names:undefined})
+  const sessions=[host]
+  if (!local) {
+    for (const name of names.slice(1)) sessions.push(await request({kind:'join',code:host.code,name}))
+    for (const player of sessions) await request({...player,kind:'action',key:randomUUID(),cmd:{kind:'ready'}})
+    await request({...host,kind:'action',key:randomUUID(),cmd:{kind:'start'}})
+  }
+  let {game:g,match}=await request({...host,kind:'state'})
+  for(let i=0;i<400 && g.phase!=='Koniec';i++) {
+    const me=g.actor
+    const session=local?host:sessions[me]
+    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Przygotowanie:'lock'}[g.phase]
+    const payload={...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,cmd:{kind,id:1}}
+    g=(await request(payload)).game
+    if (!i) assert.equal((await request(payload)).game.turn,g.turn)
+  }
+  assert.equal(g.phase,'Koniec')
+  assert.ok(g.reports.length)
+  console.log(local?'local':'room',n,'players',g.round,'rounds')
+}

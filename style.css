@@ -30,3 +30,23 @@ details {margin-top:6px}
 .log {max-height:340px;overflow:auto;font:14px/1.6 monospace;white-space:pre-wrap}
 @media(max-width:850px){.grid,.two {grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.grid,.two {grid-template-columns:1fr}}
+
+dialog.arena {
+  width:min(820px,96vw);max-width:96vw;padding:clamp(8px,2vw,20px);
+  color:#ffe9bb;background:#211525;border:3px solid #aa7459;
+  box-shadow:inset 0 0 0 3px #44283c,0 12px 40px #090411;
+  font:bold clamp(12px,2vw,16px)/1.4 monospace;text-align:center
+}
+.arena::backdrop {background:#08030cdd}
+.arena canvas {display:block;width:100%;image-rendering:pixelated}
+.arena-title,.arena .controls {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.arena-title,.arena h2,.arena strong {color:#ffc455}
+.arena .duel {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:10px 0}
+.duel b {text-align:left;overflow-wrap:anywhere}
+.duel b:last-child {text-align:right}
+.duel span {display:block;color:#ffe9bb}
+.arena progress {display:block;width:100%;height:6px;accent-color:#ffc455}
+.arena .event,.arena .outcome {padding:12px 0;min-height:4.5em}
+.arena .controls {justify-content:center}
+.arena button {background:#42283e;color:#ffe9bb;border:2px solid #91687b;border-radius:0}
+.arena small {display:block;margin-top:8px;color:#ceacb4}

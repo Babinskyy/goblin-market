@@ -90,6 +90,7 @@ function api(a) {
     game:room.g && view(room.g,seat(room,index))}
 }
 const files={
+  '/battle.js':'battle.js','/arena.js':'arena.js','/pixels.js':'pixels.js',
   '/avatars.png':'assets/avatars.png',
   '/setup.css':'setup.css','/setup.js':'setup.js','/logo.svg':'logo.svg',
   '/preparation.js':'preparation.js','/preparation.css':'preparation.css',

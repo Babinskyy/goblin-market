@@ -1,3 +1,4 @@
+import {showBattle,closeBattle} from './arena.js'
 import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
 import {renderTrade,preview} from './trade.js'
 import {renderMarket} from './market.js'
@@ -150,6 +151,9 @@ async function refresh(data={kind:'state'}) {
     previous=signature
     drag=null
     if ((!same && state.game?.phase==='Przygotowanie') || room?.match!==state.match || g?.round!==state.game?.round) selectedUnit=undefined
+    const newMatch=room?.match!==state.match
+    const previousCount=g?.reports.length
+    if (newMatch) closeBattle()
     room=state
     g=room.game
     p=g?.players[g.me]
@@ -165,6 +169,11 @@ async function refresh(data={kind:'state'}) {
     }
     for (const id of open) if (id && document.getElementById(id)) document.getElementById(id).open=true
     if (g?.phase==='Handel') updateTrade()
+    if (!newMatch && previousCount!==undefined && g?.reports.length>previousCount) {
+      const fresh=g.reports.slice(previousCount)
+      const own=fresh.findIndex(r=>r.pair.includes(g.me))
+      showBattle(fresh,room.local?0:Math.max(0,own),name,room.local,true)
+    }
     if (!same) window.scrollTo(0,0)
     clock()
   } catch(e) {
@@ -213,6 +222,7 @@ function reports() {
     const line=r.pair.map((id,j)=>name(id)+' '+r.before[j]+' → '+r.after[j]+' HP').join(' · ')
     return `<details id="report${g.reports.length-i}" ${r.round===g.reports.at(-1).round?'open':''}>
       <summary>Runda ${r.round} · ${result} · ${line}</summary>
+      ${btn('Obejrzyj bitwę',()=>showBattle([r],0,name,room.local))}
       <div>Trwała strata — ${r.dead||'brak'} · Łup zwycięzcy — ${r.loot&&amounts(r.loot)||'brak'}</div>
       <details id="log${g.reports.length-i}"><summary>Oddziały i przebieg walki · taktów ${r.tick}</summary>
       ${r.sides.map((side,j)=>'<p>'+name(r.pair[j])+' — '+(side.map(u=>slotName(u.slot)+' '+label(u)+(u.gear?' + '+items[u.gear][0]:'')).join(', ')||'pusto')+

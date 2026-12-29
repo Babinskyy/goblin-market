@@ -8,7 +8,7 @@ async function request(data) {
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/client.js','/setup.css','/setup.js','/logo.svg','/avatars.png','/rules.js','/style.css','/market.js','/trade.js','/preparation.js','/preparation.css','/market.css','/atlas.png','/rat.png','/cook.png','/scene.png','/hob.png','/shaman.png','/scavenger.png','/ogre.png','/troll.png']) assert.ok((await fetch(url+path)).ok)
+for (const path of ['/','/client.js','/arena.js','/pixels.js','/battle.js','/setup.css','/setup.js','/logo.svg','/avatars.png','/rules.js','/style.css','/market.js','/trade.js','/preparation.js','/preparation.css','/market.css','/atlas.png','/rat.png','/cook.png','/scene.png','/hob.png','/shaman.png','/scavenger.png','/ogre.png','/troll.png']) assert.ok((await fetch(url+path)).ok)
 for (const local of [true,false]) for (const n of [2,3,4]) {
   const names=['A','B','C','D'].slice(0,n)
   const host=await request({kind:'create',name:'A',names:local?names:undefined})

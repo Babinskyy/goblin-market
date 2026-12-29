@@ -21,21 +21,28 @@ function target(u, enemies) {
 }
 
 // Input order and initial slots remain immutable throughout the duel.
-export function battle(left,right) {
+export function battle(left,right,onFrame) {
   const fighters = [left,right].flatMap((side,i)=>side.map(u=>{
     const max = units[u.type].hp + (u.gear === 'armor' ? 5 : 0)
     return {...u, side:i, initial:u.slot, hp:max, max, curse:0, poison:0}
   })).sort((a,b)=>a.initial-b.initial)
   const out = [[],[]], log = []
   let tick = 0
+  const effects = []
+  function snapshot() {
+    onFrame(tick, fighters.map(({id,side,type,gear,hp,max,slot}) =>
+      ({id,side,type,gear,hp,max,slot})), effects.splice(0))
+  }
+  if (onFrame) snapshot()
   const living = () => fighters.filter(u=>u.hp>0)
   const over = () => new Set(living().map(u=>u.side)).size < 2
   function effect(a,b,n,source) {
     if (n>0 && b.curse>=tick) n = Math.floor(n/2)
     b.delta += n
+    if (onFrame) effects.push({from:a.id,to:b.id,n,source})
     log.push(`${tick} · ${label(a)} → ${label(b)}  ${n>=0?'+':''}${n} HP (${source})`)
   }
-  function apply() {
+  function apply(showTurn=false) {
     while (true) {
       const fallen = []
       for (const u of living()) {
@@ -47,6 +54,8 @@ export function battle(left,right) {
           log.push(tick+' · Wyłączenie — '+label(u))
         }
       }
+      if (onFrame && (showTurn || effects.length)) snapshot()
+      showTurn=false
       if (!fallen.length) break
       for (const u of fallen.filter(u=>u.type==='sapper'))
         for (const v of living().filter(v=>v.side!==u.side && front(v)))
@@ -91,7 +100,7 @@ export function battle(left,right) {
         if (front(w)===front(v) && Math.abs(w.slot-v.slot)===1) effect(u,w,-2,'rozmach')
       if (u.type==='witch' || u.gear==='poison') pending.push([u,v])
     }
-    apply()
+    apply(true)
     for (const [u,v] of pending) if (v.hp>0) {
       if (u.type==='witch') v.curse=tick+3
       if (u.gear==='poison') {

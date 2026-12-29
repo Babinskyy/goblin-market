@@ -28,6 +28,5 @@ details {margin-top:6px}
 #leave {font-size:13px}
 #clock {font-variant-numeric:tabular-nums}
 .log {max-height:340px;overflow:auto;font:14px/1.6 monospace;white-space:pre-wrap}
-.home {max-width:830px;margin:6vh auto}
 @media(max-width:850px){.grid,.two {grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.grid,.two {grid-template-columns:1fr}}

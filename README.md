@@ -21,7 +21,7 @@ Stan pokoi jest przechowywany w pamięci procesu. Po około dwóch minutach nieo
 1. Obejrzyj targ i wybierz dochód. Wypłata następuje po ostatnim wyborze.
 2. Kup jednostkę lub zakończ zakupy. Każdy zakup otwiera kolejny obieg dla wszystkich.
 3. W handlu wystaw ofertę, pomiń ruch lub zgłoś gotowość do zakończenia fazy. Do sprawdzenia licytacji potrzeba minimum trzech osób. Najpierw zapisz zmienioną propozycję, dopiero potem ją zatwierdź.
-4. Wybierz pozycje z list, przydziel sprzęt i sprawdź koszt żywności. Wycofana jednostka może zostać na polu formacji. W pokoju priorytet 1 oznacza największą ochronę przed automatycznym wycofaniem przy braku żywności po upływie czasu.
+4. Przeciągnij jednostkę na pole, a sprzęt z magazynu na jednostkę. Możesz też wybrać jednostkę i skorzystać z list. Zajęte pole oznacza zamianę miejsc, a zajęty sprzęt zmienia właściciela. Sprawdź koszt żywności. Wycofana jednostka może zostać na polu formacji. W pokoju priorytet 1 oznacza największą ochronę przed automatycznym wycofaniem przy braku żywności po upływie czasu.
 5. Ostatnie zatwierdzenie automatycznie rozlicza wszystkie bitwy. Pod panelem ruchu rozwiń raport. Wpisy leczenia pokazują moc efektu przed ograniczeniem zdrowia do maksimum. Wyłączenie trwa do końca bitwy, trwała strata dotyczy tylko przegranego.
 
 ## Weryfikacja

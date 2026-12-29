@@ -1,6 +1,8 @@
+import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
 import {renderTrade,preview} from './trade.js'
 import {renderMarket} from './market.js'
-import {jobs,units,items,label,cost,amounts,resources,rules} from './rules.js'
+import {renderPreparation,slotName} from './preparation.js'
+import {jobs,units,items,label,amounts,resources,rules} from './rules.js'
 
 const $=s=>document.querySelector(s)
 const main=$('main')
@@ -11,10 +13,51 @@ const btn=(text,action,disabled=false,primary=false)=>{
   const i=handlers.push(typeof action==='function'?action:()=>send(action))-1
   return `<button data-action="${i}" ${disabled?'disabled':''} class="${primary?'primary':''}">${text}</button>`
 }
-const option=(id,text,selected)=>`<option value="${id}" ${selected?'selected':''}>${text}</option>`
 const error=text=>$('#error').textContent=text
-let selectedUnit
+let selectedUnit,drag
+main.ondragstart=e=>{
+  const source=e.target.closest('[draggable=true]')
+  if (!source || busy) return
+  drag=source.dataset
+  e.dataTransfer.effectAllowed='move'
+  e.dataTransfer.setData('text/plain',source.innerText)
+}
+function destination(tile) {
+  if (!tile || busy || !drag) return
+  const {unit,slot}=tile.dataset
+  if (drag.gear && unit) return {kind:'equip',id:+unit,item:+drag.gear}
+  if (drag.unit && drag.slot!==slot) return {kind:'move',id:+drag.unit,slot:+slot}
+}
+main.ondragover=e=>{
+  const tile=e.target.closest('[data-slot]')
+  if (!destination(tile)) return
+  e.preventDefault()
+  tile.classList.add('drop')
+}
+main.ondragleave=e=>{
+  const tile=e.target.closest('[data-slot]')
+  if (tile && !tile.contains(e.relatedTarget)) tile.classList.remove('drop')
+}
+main.ondrop=e=>{
+  const tile=e.target.closest('[data-slot]')
+  tile?.classList.remove('drop')
+  const cmd=destination(tile)
+  drag=null
+  if (cmd) {
+    e.preventDefault()
+    selectedUnit=cmd.id
+    error('')
+    send(cmd)
+  }
+}
+main.ondragend=()=>drag=null
 main.onclick=e=>{
+  const empty=e.target.closest('button[data-move]')
+  if (empty && !busy) {
+    error('')
+    send({kind:'move',id:+empty.dataset.move,slot:+empty.dataset.slot})
+    return
+  }
   const step=e.target.closest('[data-step]')
   if (step && !busy) {
     const input=step.parentElement.querySelector('input')
@@ -22,12 +65,13 @@ main.onclick=e=>{
     updateTrade()
     return
   }
-  const cage=e.target.closest('[data-unit]')
-  if (cage && !busy) {
-    selectedUnit=Number(cage.dataset.unit)
+  const card=e.target.closest('[data-unit]')
+  if (card && !busy) {
+    selectedUnit=Number(card.dataset.unit)
     const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
     handlers=[]
     main.innerHTML=play()
+    clock()
     for (const id of open) if (id) document.getElementById(id).open=true
     main.querySelector('[data-unit="'+selectedUnit+'"]').focus({preventScroll:true})
     return
@@ -50,7 +94,17 @@ main.onchange=e=>{
   const {move,equip}=e.target.dataset
   if (move) send({kind:'move',id:+move,slot:+e.target.value})
   if (equip) send({kind:'equip',id:+equip,item:+e.target.value||null})
-  if (e.target.id==='count') names()
+  if (e.target.form?.id==='setup') {
+    error('')
+    updateSetup(e.target.form)
+  }
+}
+main.onsubmit=e=>{
+  if (e.target.id!=='setup') return
+  e.preventDefault()
+  if (busy) return
+  error('')
+  connect(setupRequest(e.target))
 }
 function leave() {
   sessionStorage.removeItem('market')
@@ -94,15 +148,17 @@ async function refresh(data={kind:'state'}) {
     const draft=same?[...main.querySelectorAll('fieldset input')].map(i=>[i.id,i.value,i.checked]):[]
     const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
     previous=signature
-    if (room?.match!==state.match || g?.round!==state.game?.round) selectedUnit=undefined
+    drag=null
+    if ((!same && state.game?.phase==='Przygotowanie') || room?.match!==state.match || g?.round!==state.game?.round) selectedUnit=undefined
     room=state
     g=room.game
     p=g?.players[g.me]
     handlers=[]
     $('#leave').hidden=false
     $('#status').textContent=room.local?'Wspólny komputer · bez zegara':'Pokój '+session.code+' · '+room.members[room.index].name
-    document.body.classList.toggle('at-market',isMarket() || g?.phase==='Handel')
-    main.innerHTML=g?play():lobby()
+    document.body.classList.toggle('at-market',g?.phase!=='Koniec')
+    document.body.classList.toggle('setting-up',!g)
+    main.innerHTML=g?play():renderLobby(room,session.code,btn)
     for (const [id,value,checked] of draft) {
       const input=document.getElementById(id)
       if (input) Object.assign(input,{value,checked})
@@ -121,30 +177,6 @@ function clock() {
   if (!$('#clock')) return
   const left=t=>Math.max(0,Math.ceil((t-Date.now()-offset)/1000))+' s'
   $('#clock').textContent=left(g.until)+(g.idleUntil?' · Koniec handlu po bezczynności za '+left(g.idleUntil):'')
-}
-function names() {
-  $('#names').innerHTML=Array.from({length:+$('#count').value},(_,i)=>
-    `<input maxlength="20" aria-label="Gracz ${i+1}" value="Gracz ${i+1}">`).join('<br>')
-}
-function home() {
-  main.innerHTML=`<div class="home"><h1>Ostatni żywy watażka wygrywa</h1>
-  <p>Wybierz dochód, rekrutuj na wspólnym targu i negocjuj wymiany. Ustaw oddział przed automatyczną bitwą. Porażka kosztuje 3 HP, remis 1 HP.</p>
-  <div class="two"><section><h2>Przy jednym komputerze</h2>
-  <p>Przekazujcie sobie sterowanie. Bez limitu czasu.</p>
-  <label>Liczba graczy <select id="count"><option>2</option><option>3</option><option>4</option></select></label>
-  <p id="names"></p>${btn('Rozpocznij partię',()=>connect({kind:'create',names:[...main.querySelectorAll('#names input')].map(i=>i.value.trim())}),false,true)}</section>
-  <section><h2>Osobne karty lub urządzenia</h2><p>Każdy gracz otwiera tę stronę. Gospodarz przekazuje pozostałym kod pokoju.</p>
-  <input id="name" maxlength="20" placeholder="Twoje imię"><br>
-  ${btn('Utwórz pokój',()=>connect({kind:'create',name:$('#name').value.trim()}),false,true)}<hr>
-  <input id="code" placeholder="Kod pokoju" maxlength="6">
-  ${btn('Dołącz',()=>connect({kind:'join',name:$('#name').value.trim(),code:$('#code').value.trim().toUpperCase()}))}</section></div>
-  <p><small>Gra zawiera motywy niewolnictwa i przemocy.</small></p></div>`
-  names()
-}
-function lobby() {
-  return `<section><h1>Pokój ${session.code}</h1>${room.members.map(m=>`<p>${m.name} · ${m.ready?'Gotowy':'Czeka'} ${m.online?'':'(offline)'}</p>`).join('')}
-  ${btn(room.members[room.index].ready?'Cofnij gotowość':'Gotowy',{kind:'ready'})}
-  ${room.host?btn('Rozpocznij',{kind:'start'},room.members.length<2||room.members.some(m=>!m.ready),true):'Grę rozpoczyna gospodarz.'}</section>`
 }
 function stats(u) {
   const d=units[u.type]
@@ -174,43 +206,6 @@ function pack(key) {
     [...main.querySelectorAll('#'+key+' input:checked')].map(i=>+i.value)
   return {stock:resources.map((_,i)=>n(i)),ids}
 }
-const slotName=i=>i<3?'Przód '+(i+1):i<6?'Tył '+(i-2):'Rezerwa '+(i-5)
-function preparation() {
-  const pairs=g.pairs.map(pair=>pair.map(name).join(' vs ')).join(' · ')
-  const heading='<h2>'+pairs+(g.bye!==null?' · Pauza — '+name(g.bye):'')+'</h2>'
-  if (g.actor!==p.id) return heading+'Trwa ustawianie oddziałów.'
-  const bye=p.id===g.bye
-  const deficit=cost(p)-p.stock[1]
-  const must=!cost(p)&&p.army.some(u=>units[u.type].food<=p.stock[1])
-  const slots=Array.from({length:10},(_,i)=>i)
-  const card=i=>{
-    const u=p.army.find(v=>v.slot===i)
-    if (!u) return '<article>'+slotName(i)+' · wolne</article>'
-    const id=u.id
-    return `<article class="${u.active&&!bye?'focus':''}"><b>${label(u)}</b>${stats(u)}
-      <div><select aria-label="Pozycja" data-move="${id}">${slots.map(s=>option(s,slotName(s),s===i)).join('')}</select>
-      ${i<6&&!bye?btn(u.active?'Wycofaj':'Wystaw',{kind:'active',id}):''}</div>
-      <select aria-label="Sprzęt" data-equip="${id}">${option(0,'Bez sprzętu',!u.item)}
-      ${p.items.map(v=>{
-        const holder=p.army.find(w=>w.item===v.id)
-        return option(v.id,items[v.type][0]+' #'+v.id+(holder?' (na #'+holder.id+')':''),v.id===u.item)
-      }).join('')}</select>
-      ${room.local?'':btn('Priorytet '+(p.priority.indexOf(id)+1)+' → 1',{kind:'first',id})}</article>`
-  }
-  return heading+`<div class="row">${bye?'Pauzujesz bez kosztu żywności.':
-    `<b>Koszt armii ${cost(p)} / ${p.stock[1]} żywności</b>
-    ${deficit>0?'Brakuje '+deficit+' racji.':must?'Wystaw jednostkę.':''}
-    ${btn('Kup rację za 2 złota ('+p.rations+'/2)',{kind:'ration'},p.stock[0]<2||p.rations>=2)}`}
-    ${btn(bye?'Zakończ przygotowania':'Zatwierdź armię',{kind:'lock'},!bye&&(deficit>0||must),true)}</div>
-    <p>Wybierz pozycję, aby zamienić miejsca. Wycofane jednostki nie walczą. Wybór zajętego sprzętu przenosi go.</p>
-    <div class="grid">${slots.slice(0,6).map(card).join('')}</div>
-    <div class="players">${slots.slice(6).map(card).join('')}</div>
-    <h2>Kuźnia · ${p.stock[2]} metalu · magazyn ${p.items.length}/12</h2>
-    <div class="grid">${Object.entries(items).map(([type,[title,price,info]])=>
-      '<div>'+btn(title+' · '+price,{kind:'craft',type},price>p.stock[2]||p.items.length>=12)+'<br><small>'+info+'</small></div>').join('')}</div>
-    <details id="discard"><summary>Usuń wolny sprzęt bez zwrotu metalu</summary>
-    ${p.items.filter(v=>!p.army.some(u=>u.item===v.id)).map(v=>btn('Usuń '+items[v.type][0]+' #'+v.id,{kind:'discard',id:v.id})).join(' ')}</details>`
-}
 function reports() {
   if (!g.reports.length) return ''
   return '<section><h2>Raporty bitew</h2>'+[...g.reports].reverse().map((r,i)=>{
@@ -227,17 +222,13 @@ function reports() {
 }
 function play() {
   const end=g.phase==='Koniec'
-  const title=end?(g.order.length?'Wygrywa '+name(g.order[0]):'Remis partii'):
-    g.phase+' · Ruch — '+name(g.actor)
   const board=g.phase==='Handel'?renderTrade(g,room,btn,submitTrade):
-    isMarket()?renderMarket(g,room,selectedUnit,btn):`<section><h1>Runda ${g.round} · ${title}</h1>
-    ${!end&&!room.local?'<b id="clock"></b> · ':''}
-    ${!end?'Kolejność — '+g.order.map(name).join(' → '):''}
-    ${room.local&&!end?' · Steruje '+p.name:!p.hp?' · Obserwujesz':''}
-    ${end&&room.host?btn(room.local?'Rewanż':'Powrót do lobby',{kind:'reset'},false,true):''}
-    </section>${players()}
-    ${end?'':
-      '<section>'+preparation()+'</section>'}`
+    isMarket()?renderMarket(g,room,selectedUnit,btn):
+    !end?renderPreparation(g,room,selectedUnit,btn):
+    `<section><h1>Runda ${g.round} · ${g.order.length?'Wygrywa '+name(g.order[0]):'Remis partii'}</h1>
+    ${!p.hp?' · Obserwujesz':''}
+    ${room.host?btn(room.local?'Rewanż':'Powrót do lobby',{kind:'reset'},false,true):''}
+    </section>${players()}`
   return `${board}
     ${reports()}
     <details id="history"><summary>Historia rund i transakcji</summary><div class="log">${[...g.history].reverse().map(e=>'R'+e.round+' · '+e.text).join('\n')}</div></details>
@@ -247,6 +238,9 @@ function play() {
     <div class="grid">${Object.entries(units).map(([type,d])=>'<article><b>'+d.name+'</b>'+stats({type})+'</article>').join('')}</div></details>`
 }
 if (session) refresh()
-else home()
+else {
+  main.innerHTML=renderHome()
+  updateSetup($('#setup'))
+}
 setInterval(()=>{if(session&&!busy) refresh()},900)
 setInterval(clock,250)

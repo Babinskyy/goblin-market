@@ -2,6 +2,8 @@ import {items, jobs, label, resources, rules, units} from './rules.js'
 
 // Source rectangles on the supplied 1672 × 941 reference sheets.
 const atlas = {
+  blade:[38,764,150,148], armor:[222,764,148,148], poison:[402,764,150,148],
+  amulet:[582,764,146,148], bow:[762,764,150,148], life:[945,764,144,148],
   warrior:[24,12,370,323], sapper:[430,12,360,323], witch:[794,10,406,325],
   orc:[425,340,370,365],
   archer:[800,340,370,365],
@@ -28,7 +30,7 @@ function queue(g,room) {
     const v=g.players[id], current=g.offer?g.offer.pending.includes(id):g.actor===id
     const status=!v.hp?'Eliminacja':g.phase==='Handel'?
       [g.offer?.seller===id?'Sprzedaje':current?'Ruch':g.offer?.bids[id]?'Kupuje':'Czeka',v.ready?'Gotowy':''].filter(Boolean).join(' · '):
-      current?'Teraz':v.passed?'Koniec zakupów':
+      current?'Teraz':g.phase==='Przygotowanie'?(g.order.indexOf(id)<g.order.indexOf(g.actor)?'Gotowy':'Czeka'):v.passed?'Koniec zakupów':
       jobs[v.job]?.[0] || 'Czeka'
     return `<details id="camp${id}" class="${current?'current':''}">
       <summary><span class="owner">${v.name}${!room.local&&g.me===id?' (Ty)':''}</span>

@@ -90,6 +90,9 @@ function api(a) {
     game:room.g && view(room.g,seat(room,index))}
 }
 const files={
+  '/avatars.png':'assets/avatars.png',
+  '/setup.css':'setup.css','/setup.js':'setup.js','/logo.svg':'logo.svg',
+  '/preparation.js':'preparation.js','/preparation.css':'preparation.css',
   '/trade.js':'trade.js','/market.js':'market.js','/market.css':'market.css',
   ...Object.fromEntries(['cook','shaman','hob','scavenger','troll'].map(id=>['/'+id+'.png','assets/'+id+'.png'])),
   '/rat.png':'assets/rat-v2.png','/ogre.png':'assets/ogre-v2.png',

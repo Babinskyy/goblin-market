@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 39 21" shape-rendering="crispEdges">
+  <title>Goblin Market</title>
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff5be"/>
+      <stop offset=".48" stop-color="#ffce43"/>
+      <stop offset=".49" stop-color="#ffae1b"/>
+      <stop offset="1" stop-color="#ed7317"/>
+    </linearGradient>
+    <g id="letters" fill-rule="evenodd">
+      <path d="M1 0h4v1H2v5h1V4H2V3h3v4H1V6H0V1h1Z"/>
+      <path transform="translate(6)" d="M1 0h3v1h1v5H4v1H1V6H0V1h1ZM2 1v5h1V1Z"/>
+      <path transform="translate(12)" d="M0 0h4v1h1v2H4v1h1v2H4v1H0ZM2 1v2h1V1ZM2 4v2h1V4Z"/>
+      <path transform="translate(18)" d="M0 0h2v6h1V5h2v2H0Z"/>
+      <path transform="translate(24)" d="M0 0h5v1H3.5v5H5v1H0V6h1.5V1H0Z"/>
+      <path transform="translate(30)" d="M0 0h2v1h1v2h1V0h1v7H3V5H2V4H1v3H0Z"/>
+      <path transform="translate(0 8)" d="M0 0h1.5v1H2v1h1V1h.5V0H5v7H3.5V4h-2v3H0Z"/>
+      <path transform="translate(6 8)" d="M1 0h3v1h1v6H3V5H2v2H0V1h1ZM2 1v3h1V1Z"/>
+      <path transform="translate(12 8)" d="M0 0h4v1h1v3H4v1h1v2H3V5H2v2H0ZM2 1v2h1V1Z"/>
+      <path transform="translate(18 8)" d="M0 0h2v3h1V1h1V0h1v3H4v1h1v3H3V5H2v2H0Z"/>
+      <path transform="translate(24 8)" d="M0 0h5v1H2v2h2v1H2v2h3v1H0Z"/>
+      <path transform="translate(30 8)" d="M0 0h5v2H3.5v5h-2V2H0Z"/>
+    </g>
+  </defs>
+  <use href="#letters" y="1" stroke="#0c0610" stroke-width="2.5"/>
+  <use href="#letters" y=".7" stroke="#812916" stroke-width=".8"/>
+  <use href="#letters" stroke="#1b0814" stroke-width=".75"/>
+  <use href="#letters" fill="url(#gold)"/>
+</svg>

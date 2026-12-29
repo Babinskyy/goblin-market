@@ -1,0 +1,72 @@
+.supplies,.ranks,.soldier,.workshop {
+  background:#170e1d;border:2px solid var(--edge);box-shadow:var(--frame);padding:14px
+}
+.preparation h2 {font-size:16px;color:var(--gold);overflow-wrap:anywhere}
+.preparation p {font-size:14px;margin:9px 3px;color:#e0c3cb}
+.supplies,.supplies strong,.equipment,.equipment>div,.recipes b {
+  display:flex;align-items:center;gap:8px
+}
+.supplies {flex-wrap:wrap;padding:10px 14px}
+.supplies strong {font: bold 17px monospace;margin-right:auto}
+.supplies .art {width:26px;height:26px}
+.supplies [role=alert] {color:#ff9878}
+.deployment {display:grid;grid-template-columns:minmax(0,1fr) 29%;gap:10px}
+.ranks,.soldier {display:grid;gap:10px;min-width:0}
+.rank {display:grid;grid-template-columns:30px repeat(3,minmax(0,1fr));gap:7px}
+.rank:last-child {grid-template-columns:30px repeat(4,minmax(0,1fr));border-top:2px solid #553449;padding-top:10px}
+.rank h2 {writing-mode:vertical-rl;transform:rotate(180deg);place-self:center;font-size:13px;color:#d9afbb}
+.rank .place,.rank .place:enabled:hover {
+  position:relative;display:grid;justify-items:center;align-content:center;gap:3px;
+  padding:4px 2px;font-size:13px;line-height:1.2;color:var(--light);
+  background:radial-gradient(ellipse at bottom,#652849,#300828 75%);
+  border:2px solid #915e72;box-shadow:inset 0 -4px #1c0c1b;cursor:grab;
+  overflow-wrap:anywhere
+}
+.place>.art {width:100%;height:clamp(74px,8vw,108px);object-fit:contain}
+.rank:last-child .place>.art {height:60px}
+.place b,.worn {position:absolute;background:#130b18;top:3px;padding:2px}
+.place b {left:3px;color:#ffba94;font-size:11px}
+.place:has(b)>.art {filter:grayscale(1)}
+.worn {right:3px;border:1px solid var(--edge)}
+.worn .art {width:26px;height:26px}
+.rank .vacant,.rank .vacant:enabled:hover {
+  border:2px dashed #694258;background:#211326;box-shadow:none;
+  color:#cba6b7;min-height:96px;cursor:pointer
+}
+.vacant span {font:26px monospace}
+.rank .place[aria-pressed=true],.rank .place:enabled:hover,.rank .place.drop {
+  border:2px solid var(--gold);color:var(--gold);box-shadow:inset 0 0 18px #ee892450
+}
+.rank .place[aria-pressed=true]:before {content:'▶';position:absolute;top:5px;left:5px}
+.soldier {align-content:start;background:linear-gradient(#352034,#170e1d);font-size:14px}
+.soldier label {margin:0;min-width:0}
+.soldier select {display:block;width:100%;background:#100a17;border-color:var(--edge);border-radius:0}
+.soldier .attributes {margin:0;flex-wrap:wrap}
+.workshop {margin-top:10px}
+.equipment {flex-wrap:wrap;margin:8px 0;font-size:13px}
+.equipment>div {cursor:grab;border:1px solid var(--edge);padding:5px;background:#27162b}
+.equipment .art,.recipes button>.art {width:42px;height:42px}
+.workshop h2:not(:first-child) {margin:14px 0 8px;border-top:1px solid #553449;padding-top:12px}
+.recipes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.recipes button {display:grid;grid-template-columns:auto 1fr auto;align-items:center;text-align:left;gap:7px;font-size:14px}
+.recipes button:disabled {opacity:.72}
+.recipes small {font-weight:400}
+.recipes button:enabled:hover small {color:inherit}
+.recipes b {gap:3px}
+.recipes b .art {width:22px;height:22px}
+@media(max-width:900px){
+  .recipes {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .deployment {grid-template-columns:minmax(0,1fr) 225px}
+}
+@media(max-width:700px){
+  .deployment,.recipes {grid-template-columns:minmax(0,1fr)}
+  .supplies button {flex:1 0 auto}
+  .supplies strong {width:100%}
+  .ranks {padding:8px}
+  .rank,.rank:last-child {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .rank:last-child {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .rank h2 {writing-mode:horizontal-tb;transform:none;grid-column:1/-1}
+  .rank .place,.rank .place:enabled:hover {font-size:11px}
+  .worn .art {width:18px;height:18px}
+  .soldier {gap:6px}
+}

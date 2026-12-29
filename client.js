@@ -1,3 +1,4 @@
+import {renderTrade,preview} from './trade.js'
 import {renderMarket} from './market.js'
 import {jobs,units,items,label,cost,amounts,resources,rules} from './rules.js'
 
@@ -14,6 +15,13 @@ const option=(id,text,selected)=>`<option value="${id}" ${selected?'selected':''
 const error=text=>$('#error').textContent=text
 let selectedUnit
 main.onclick=e=>{
+  const step=e.target.closest('[data-step]')
+  if (step && !busy) {
+    const input=step.parentElement.querySelector('input')
+    input.stepUp(Number(step.dataset.step))
+    updateTrade()
+    return
+  }
   const cage=e.target.closest('[data-unit]')
   if (cage && !busy) {
     selectedUnit=Number(cage.dataset.unit)
@@ -30,6 +38,14 @@ main.onclick=e=>{
     handlers[button.dataset.action]()
   }
 }
+function updateTrade() {
+  const panel=$('#preview')
+  if (panel) panel.innerHTML=preview(p,pack('give'),pack('want'))
+  for (const input of main.querySelectorAll('.counter input')) {
+    input.parentElement.classList.toggle('filled',input.valueAsNumber>0)
+  }
+}
+main.oninput=updateTrade
 main.onchange=e=>{
   const {move,equip}=e.target.dataset
   if (move) send({kind:'move',id:+move,slot:+e.target.value})
@@ -85,13 +101,14 @@ async function refresh(data={kind:'state'}) {
     handlers=[]
     $('#leave').hidden=false
     $('#status').textContent=room.local?'Wspólny komputer · bez zegara':'Pokój '+session.code+' · '+room.members[room.index].name
-    document.body.classList.toggle('at-market',isMarket())
+    document.body.classList.toggle('at-market',isMarket() || g?.phase==='Handel')
     main.innerHTML=g?play():lobby()
     for (const [id,value,checked] of draft) {
       const input=document.getElementById(id)
       if (input) Object.assign(input,{value,checked})
     }
     for (const id of open) if (id && document.getElementById(id)) document.getElementById(id).open=true
+    if (g?.phase==='Handel') updateTrade()
     if (!same) window.scrollTo(0,0)
     clock()
   } catch(e) {
@@ -136,8 +153,7 @@ function stats(u) {
 function players() {
   return '<div class="players">'+[...g.order,...g.players.filter(v=>!v.hp).map(v=>v.id)].map(id=>{
     const v=g.players[id]
-    const state=!v.hp?'Eliminacja':g.phase==='Handel'?(v.ready?'Gotowy':'Handluje'):
-      g.phase==='Rekrutacja'&&v.passed?'Koniec zakupów':jobs[v.job]?.[0]||'—'
+    const state=!v.hp?'Eliminacja':g.phase==='Rekrutacja'&&v.passed?'Koniec zakupów':jobs[v.job]?.[0]||'—'
     return `<article class="${p.id===id?'focus':''}"><b>${v.name} · ${v.hp} HP</b> ${!room.local&&!room.members[id].online?'offline':''}
       <div>${v.stock[0]} złota · ${v.stock[1]} żywn. · ${v.stock[2]} met.</div>${state}
       <details id="camp${id}"><summary>Obóz (${v.army.length}/10)</summary>
@@ -147,42 +163,16 @@ function players() {
 function isMarket() {
   return g?.phase==='Taktyka' || g?.phase==='Rekrutacja'
 }
-function basket(key,title,want=false,initial={stock:[0,0,0],ids:[]},fixed=false) {
-  const number=(id,n,max)=>`<input id="${key}-${id}" type="number" min="0" max="${max}" value="${n}" ${fixed?'disabled':''}>`
-  return `<fieldset id="${key}"><legend>${title}</legend>
-    ${resources.map((r,i)=>`<label>${number(i,initial.stock[i],want?9999:p.stock[i])} ${r}</label>`).join('')}
-    <hr>${want?Object.entries(units).map(([t,d])=>`<label>${number(t,0,10)} ${d.name}</label>`).join(''):
-      p.army.map(u=>`<label><input id="${key}-u${u.id}" type="checkbox" value="${u.id}" ${initial.ids.includes(u.id)?'checked':''}>${label(u)}</label>`).join('')}</fieldset>`
+function submitTrade(kind) {
+  const invalid=main.querySelector('.counter input:invalid')
+  if (invalid) return invalid.reportValidity()
+  send(kind==='sell'?{kind,give:pack('give'),want:pack('want')}:{kind,pay:pack('pay')})
 }
 function pack(key) {
   const n=id=>+$('#'+key+'-'+id).value
-  const ids=key==='want'?Object.keys(units).flatMap(t=>Array(Math.min(10,Math.max(0,Math.trunc(n(t))))).fill(t)):
+  const ids=key==='want'?Object.keys(units).flatMap(t=>Array(Math.min(rules.camp,Math.max(0,Math.trunc(n(t))))).fill(t)):
     [...main.querySelectorAll('#'+key+' input:checked')].map(i=>+i.value)
   return {stock:resources.map((_,i)=>n(i)),ids}
-}
-function describe(b) {
-  return [amounts(b.stock),...b.ids.map(id=>typeof id==='string'?units[id].name:label(g.players.flatMap(v=>v.army).find(u=>u.id===id)))].filter(Boolean).join(', ')
-}
-function trading() {
-  const o=g.offer
-  const ready=p.hp?btn(p.ready?'Cofnij gotowość':'Gotowy · zakończ handel',{kind:'ready'}):''
-  if (!o) return ready+(p.id!==g.actor?'':`
-    ${btn('Pomiń kolejkę',{kind:'skip'})}
-    <p>Możesz wrócić po pominięciu. Gdy wszyscy będą gotowi, przejdziecie do przygotowań.</p>
-    <div class="two">${basket('give','Oddaję')}${basket('want','Oczekuję',true)}</div>
-    ${btn('Wystaw ofertę',()=>send({kind:'sell',give:pack('give'),want:pack('want')}),false,true)}`)
-  const pending=o.pending.includes(p.id)
-  const reserved=p.id===o.seller?o.give:o.bids[p.id]
-  return `<h2>${o.stage} · ${name(o.seller)} oddaje ${describe(o.give)}</h2>
-    <p>Oczekuje — ${describe(o.want)}. Ruch — ${o.pending.map(name).join(', ')}</p>
-    ${Object.entries(o.bids).map(([id,b])=>`<p>${name(id)} proponuje ${describe(b)}
-    ${pending&&o.stage==='Wybór'?btn('Wybierz '+name(id),{kind:'choose',id:+id},false,true):''}</p>`).join('')}
-    ${reserved?'<p>Zablokowano — '+describe(reserved)+'. Wolne zasoby — '+(amounts(p.stock.map((n,i)=>n-reserved.stock[i]))||'brak')+'</p>':''}
-    ${!pending?'':o.stage==='Zgłoszenia'?basket('pay','Twoja zapłata · zaznacz wymagane jednostki',false,o.want,true)+
-      btn('Akceptuję wymianę',()=>send({kind:'accept',pay:pack('pay')}),false,true)+' '+btn('Odmawiam',{kind:'reject'}):
-      o.stage==='Licytacja'?basket('pay','Edycja zapłaty',false,reserved)+
-      btn('Zapisz zmianę',()=>send({kind:'bid',pay:pack('pay')}))+' '+btn('Zatwierdź zapisaną zapłatę',{kind:'confirm'},false,true):''}
-    ${room.local?'':'<hr>'+ready}`
 }
 const slotName=i=>i<3?'Przód '+(i+1):i<6?'Tył '+(i-2):'Rezerwa '+(i-5)
 function preparation() {
@@ -238,14 +228,15 @@ function reports() {
 function play() {
   const end=g.phase==='Koniec'
   const title=end?(g.order.length?'Wygrywa '+name(g.order[0]):'Remis partii'):
-    g.phase+' · '+(g.offer?'Odpowiada '+g.offer.pending.map(name).join(', '):'Ruch — '+name(g.actor))
-  const board=isMarket()?renderMarket(g,room,selectedUnit,btn):`<section><h1>Runda ${g.round} · ${title}</h1>
+    g.phase+' · Ruch — '+name(g.actor)
+  const board=g.phase==='Handel'?renderTrade(g,room,btn,submitTrade):
+    isMarket()?renderMarket(g,room,selectedUnit,btn):`<section><h1>Runda ${g.round} · ${title}</h1>
     ${!end&&!room.local?'<b id="clock"></b> · ':''}
     ${!end?'Kolejność — '+g.order.map(name).join(' → '):''}
     ${room.local&&!end?' · Steruje '+p.name:!p.hp?' · Obserwujesz':''}
     ${end&&room.host?btn(room.local?'Rewanż':'Powrót do lobby',{kind:'reset'},false,true):''}
     </section>${players()}
-    ${end?'':g.phase==='Handel'?'<section>'+trading()+'</section>':
+    ${end?'':
       '<section>'+preparation()+'</section>'}`
   return `${board}
     ${reports()}

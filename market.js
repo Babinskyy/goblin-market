@@ -3,7 +3,7 @@ import {items, jobs, label, resources, rules, units} from './rules.js'
 // Source rectangles on the supplied 1672 × 941 reference sheets.
 const atlas = {
   warrior:[24,12,370,323], sapper:[430,12,360,323], witch:[794,10,406,325],
-  cook:[1230,0,430,335], orc:[425,340,370,365],
+  orc:[425,340,370,365],
   archer:[800,340,370,365],
   gold:[1125,766,141,141], food:[1300,766,151,141], metal:[1492,766,140,141],
 }
@@ -11,13 +11,13 @@ const props = {
   coin:[1244,17,48,48], ration:[1390,11,56,56], bar:[1546,16,56,50],
   heart:[686,832,64,64], sword:[505,829,74,74],
 }
-function art(type) {
+export function art(type) {
   const box=atlas[type] || props[type]
   if (!box) return `<img class="art ${type}" src="/${type}.png" alt="">`
   return `<svg class="art ${type}" aria-hidden="true" viewBox="${box.join(' ')}" overflow="hidden">
     <image href="/${atlas[type]?'atlas':'scene'}.png" width="1672" height="941"/></svg>`
 }
-function stock(values,bonus=-1) {
+export function stock(values,bonus=-1) {
   return `<span class="stock">${values.map((n,i)=>
     `<span class="${bonus===i?'boost':''}" title="${n} ${resources[i]}">
     ${art(['coin','ration','bar'][i])}${n}<span class="sr"> ${resources[i]}</span></span>`).join('')}</span>`
@@ -25,8 +25,10 @@ function stock(values,bonus=-1) {
 function queue(g,room) {
   const ids=[...g.order,...g.players.filter(v=>!v.hp).map(v=>v.id)]
   return `<aside class="queue"><h2>Kolejność</h2>${ids.map(id=>{
-    const v=g.players[id], current=g.actor===id
-    const status=!v.hp?'Eliminacja':current?'Teraz':v.passed?'Koniec zakupów':
+    const v=g.players[id], current=g.offer?g.offer.pending.includes(id):g.actor===id
+    const status=!v.hp?'Eliminacja':g.phase==='Handel'?
+      [g.offer?.seller===id?'Sprzedaje':current?'Ruch':g.offer?.bids[id]?'Kupuje':'Czeka',v.ready?'Gotowy':''].filter(Boolean).join(' · '):
+      current?'Teraz':v.passed?'Koniec zakupów':
       jobs[v.job]?.[0] || 'Czeka'
     return `<details id="camp${id}" class="${current?'current':''}">
       <summary><span class="owner">${v.name}${!room.local&&g.me===id?' (Ty)':''}</span>
@@ -67,18 +69,21 @@ function tactics(g,btn) {
       {kind:'job',id},g.actor!==g.me,p.job===id)).join('')}</div></div>`
 }
 export function renderMarket(g,room,selected,btn) {
-  const p=g.players[g.me], mine=g.actor===g.me
+  const mine=g.actor===g.me
   const u=g.market.find(v=>v.id===selected) || g.market[0]
+  return renderBoard(g,room,`${mine?'Twój ruch':'Ruch'} · ${g.players[g.actor].name}`,
+    g.phase==='Taktyka'?'Wybierz klatkę, żeby obejrzeć jednostkę.':'Każdy zakup przywraca wszystkich do kolejki.',
+    `<div class="scene" data-phase="${g.phase}">${g.market.map(v=>cage(v,v.id===u.id)).join('')}</div>
+      ${inspection(g,u,btn)}
+      ${g.phase==='Taktyka'?tactics(g,btn):''}`)
+}
+export function renderBoard(g,room,turn,hint,content) {
+  const p=g.players[g.me]
   return `<div class="market">
     <div class="hud"><b>Runda ${g.round}</b><h1>${g.phase}</h1>${stock(p.stock)}</div>
-    <div class="turn-line"><strong>${mine?'Twój ruch':'Ruch'} · ${g.players[g.actor].name}</strong>
-      <span>${g.phase==='Taktyka'?'Wybierz klatkę, żeby obejrzeć jednostkę.':'Każdy zakup przywraca wszystkich do kolejki.'}</span>
+    <div class="turn-line"><strong>${turn}</strong><span>${hint}</span>
       ${room.local?'':'<b id="clock"></b>'}</div>
-    <div class="board"><div class="stall">
-      <div class="scene" data-phase="${g.phase}">${g.market.map(v=>cage(v,v.id===u.id)).join('')}</div>
-      ${inspection(g,u,btn)}
-      ${g.phase==='Taktyka'?tactics(g,btn):''}
-    </div>${queue(g,room)}</div>
+    <div class="board"><div class="stall">${content}</div>${queue(g,room)}</div>
     <details id="my-camp"><summary>Twój obóz · ${p.name} · ${p.army.length}/${rules.camp}</summary>
       <div class="roster">${p.army.map(v=>`<div>${art(v.type)}${label(v)}</div>`).join('')||'Pusty obóz'}</div></details>
     </div>`

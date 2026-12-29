@@ -166,7 +166,7 @@ Wszystkie statystyki i ceny poniżej są robocze. ATK oznacza obrażenia podstaw
 | --- | ---: | ---: | ---: | --- | ---: | --- |
 | Goblin wojownik | 6 | 2 | 1 | 3 / 1 | 4 | +1 ATK za każdego innego żywego goblina w swoim rzędzie. |
 | Hobgoblin | 6 | 3 | 2 | 4 / 1 | 2 | Pozostałe żywe gobliny w oddziale otrzymują +1 ATK. |
-| Troll | 24 | 6 | 3 | 9 / 5 | 2 | Atakuje w co drugim takcie. Po własnym skutecznym ataku leczy 2 HP. |
+| Troll | 21 | 12 | 3 | 9 / 5 | 2 | Atakuje w co drugim takcie. Po własnym skutecznym ataku leczy 2 HP. |
 | Szczur bojowy | 4 | 3 | 1 | 3 / 1 | 3 | Priorytetowo atakuje tylny rząd, także z własnego tyłu. |
 | Szaman | 8 | 1 | 2 | 7 / 3 | 2 | W parzystych taktach zamiast ataku leczy najbardziej ranną żywą jednostkę o 3 HP. |
 | Goblin saper | 5 | 2 | 1 | 3 / 1 | 2 | Po wyłączeniu z walki zadaje 4 DMG wszystkim żywym wrogom w pierwszym rzędzie. |
@@ -175,7 +175,7 @@ Wszystkie statystyki i ceny poniżej są robocze. ATK oznacza obrażenia podstaw
 | Ork tarczownik | 13 | 3 | 2 | 6 / 2 | 2 | Bezpośrednie ataki zadają mu o 1 DMG mniej (minimum 1). |
 | Goblin łucznik | 6 | 3 | 1 | 5 / 1 | 2 | Atakuje także z tylnego rzędu. |
 | Goblin kucharz | 7 | 1 | 1 | 4 / 1 | 2 | Raz na bitwę: na początku czwartego taktu leczy wszystkich żywych goblinów sojuszniczych o 2 HP. |
-| Ogr | 19 | 5 | 3 | 8 / 4 | 1 | Atak zadaje dodatkowo 2 DMG sąsiadom celu w jego rzędzie. |
+| Ogr | 24 | 4 | 3 | 8 / 4 | 1 | Atak zadaje dodatkowo 2 DMG sąsiadom celu w jego rzędzie. |
 | **Suma ofert** | | | | | **26** | |
 
 Wojownik, hobgoblin, saper, łucznik, kucharz i padlinożerca mają tag „goblin”. Tylko te typy korzystają z premii dla goblinów. Ta sama zasada własności, handlu, wierności i strat dotyczy wszystkich 12 typów. Watażka jest poza talią i oddziałem. Jednostki startowe pochodzą spoza talii. Bonusy kumulują się, o ile opis nie mówi inaczej. Powtórzenie tego samego efektu czasowego odnawia jego czas bez zwiększania siły.

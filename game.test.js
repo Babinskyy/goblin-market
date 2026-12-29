@@ -214,9 +214,17 @@ test('three down to two, last survivor and eliminated first seat',()=>{
 })
 
 test('scavenger benefits from the banner and cook and counts for warriors',()=>{
-  const team=[unit(1,'warrior'),unit(2,'scavenger',1),unit(3,'hob',2),unit(4,'cook',3)]
+  const team=[unit(1,'warrior'),unit(2,'scavenger',1,'armor'),unit(3,'hob',2),unit(4,'cook',3)]
   const {log}=battle(team,[unit(5,'troll',0,'armor'),unit(6,'troll',1)])
   assert.ok(log.includes('1 · Padlinożerca #2 → Troll #6  -3 HP (atak)'))
   assert.ok(log.includes('1 · Goblin wojownik #1 → Troll #5  -5 HP (atak)'))
   assert.ok(log.includes('4 · Goblin kucharz #4 → Padlinożerca #2  +2 HP (kucharz)'))
+})
+
+test('ogre has more health but troll wins a single-target duel',()=>{
+  assert.ok(units.ogre.hp>units.troll.hp)
+  assert.ok(units.troll.atk>2*units.ogre.atk)
+  const duel=battle([unit(1,'ogre')],[unit(2,'troll')])
+  assert.equal(duel.winner,1)
+  assert.equal(duel.tick,4)
 })

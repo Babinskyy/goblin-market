@@ -34,9 +34,9 @@ export const units = Object.fromEntries([
 ].map(([type,name,power,food,price,count,info])=>[type,{name,power,food,price,count,info}]))
 export const label = u => units[u.type].name + ' #' + u.id
 export const amounts = a => a.map((n,i)=>n ? n+' '+resources[i] : '').filter(Boolean).join(', ')
-export const sabotage = type=>type==='hob'?3:2
+export const sabotage = (type,g)=>(type==='hob'?3:2)-(g?.eventKey==='fog'?1:0)
 export const steal = type=>type==='rat'?2:1
-export const guard = type=>type==='orc'?2:1
+export const guard = (type,g)=>(type==='orc'?2:1)+(g?.eventKey==='strike'?1:0)
 export function tasks(g,p) {
   return [
     ...g.sites.map(s=>({key:s.key,name:s.name})),
@@ -56,15 +56,21 @@ export function talentBonus(u,team) {
   return bonus
 }
 
+export function foodCost(g,u,plan) {
+  if (g.eventKey!=='feast') return units[u.type].food
+  const [first]=plan.order??Object.keys(plan).map(Number)
+  return first===undefined || first===u.id?0:units[u.type].food
+}
+
 export function planStats(g,p,plan,boosts=[]) {
   let food=0,metal=0,boss=p.leader==='boss'
   const scores={}
-  for (const {id,type} of p.army) if (plan[id]) food+=units[type].food
+  for (const u of p.army) if (plan[u.id]) food+=foodCost(g,u,plan)
   for (const s of g.sites) {
     const team=p.army.filter(u=>plan[u.id]===s.key)
     const boosted=team.length && boosts.includes(s.key)
     if (team.length) metal+=(s.metal||0)+(boosted?1:0)
-    scores[s.key]=team.reduce((sum,u)=>sum+units[u.type].power+talentBonus(u,team),boosted?boostPower(p):0)
+    scores[s.key]=team.reduce((sum,u)=>sum+units[u.type].power+talentBonus(u,team),boosted?boostPower(p,g):0)
     if (boss && team.length>=3) {
       scores[s.key]++
       boss=false
@@ -83,6 +89,6 @@ export const leaders={
   witch:{name:'Stary Wiedźmiarz',avatar:3,info:'Raz na grę możesz podczas planowania włączyć ochronę. Anuluje pierwszy sabotaż, który odebrałby ci siłę w tej rundzie.'},
   scrapper:{name:'Brudny Złomiarz',avatar:8,info:'Każde wzmocnienie metalem daje dodatkowo +1 siły.'},
 }
-export const boostPower=p=>rules.boost+(p?.leader==='scrapper'?1:0)
-export const recruitPrice=(g,p,u)=>u.price-(p.leader==='miser' && g.round%2===1?1:0)
+export const boostPower=(p,g)=>rules.boost+(g?.eventKey==='scrapyard'?1:0)+(p?.leader==='scrapper'?1:0)
+export const recruitPrice=(g,p,u)=>u.price-(g.eventKey==='market'?2:0)-(p.leader==='miser' && g.round%2===1?1:0)
 export const income=(p,id)=>p.leader==='cook' && id===1?[1,6,0]:jobs[id][1]

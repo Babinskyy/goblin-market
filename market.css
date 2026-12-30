@@ -335,6 +335,7 @@ details[open] .camp-size:before {content:'▾ '}
 .draft h1,.draft h2,.chief-info b {color:var(--gold)}
 .candidates {display:flex;justify-content:center;gap:12px;margin:20px auto}
 .candidates article {display:flex;flex-direction:column;align-items:center;flex:1;max-width:340px;padding:16px}
+.candidates .art {width:min(100%,140px);height:140px;object-fit:contain;image-rendering:pixelated}
 .candidates .chief {width:min(100%,210px);margin-bottom:14px}
 .candidates button {margin-top:auto;width:100%;padding:12px}
 .chief-info {display:flex;align-items:center;gap:10px;margin:10px 0}

@@ -48,7 +48,9 @@ body.setting-up {
 .setup .avatar-2 {background-position:right top}
 .setup .avatar-3 {background-position:left bottom}
 .setup .avatar-4 {background-position:right bottom}
-.setup input:not([type=radio]) {
+.setup .secret-goals:not([hidden]) {display:flex;align-items:center;gap:12px;margin-bottom:16px;text-align:left;cursor:pointer;font-size:14px}
+.secret-goals input {width:20px;height:20px;accent-color:#e59c5b;flex:none}
+.setup input:not([type=radio],[type=checkbox]) {
   display:block;min-width:0;width:100%;margin:0;border-radius:0;padding:10px 12px;
   background:#120b19;border:2px solid #65405b;box-shadow:inset 0 3px #08040d;font-size:16px
 }

@@ -9,15 +9,15 @@ async function request(data) {
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/street-leaders.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
+for (const path of ['/','/contracts.js','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/street-leaders.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
 for (const id of [...Object.keys(units),'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
   const response=await fetch(url+'/'+id+'.png')
   assert.equal(response.status,200,id)
   assert.equal(response.headers.get('content-type'),'image/png')
 }
-for (const local of [true,false]) for (const n of [2,3,4]) {
+for (const secretGoals of [false,true]) for (const local of [true,false]) for (const n of [2,3,4]) {
   const names=['A','B','C','D'].slice(0,n)
-  const host=await request({kind:'create',name:'A',names:local?names:undefined})
+  const host=await request({kind:'create',secretGoals,name:'A',names:local?names:undefined})
   const sessions=[host]
   if (!local) {
     for (const name of names.slice(1)) sessions.push(await request({kind:'join',code:host.code,name}))
@@ -42,11 +42,11 @@ for (const local of [true,false]) for (const n of [2,3,4]) {
     }
     const me=g.actor
     const session=local?host:sessions[me]
-    if (g.phase==='Przywódcy') {
+    if (g.phase==='Przywódcy' || g.phase==='Kontrakty') {
       const state=await request({...session,kind:'state'})
       assert.equal(state.game.choices.length,2)
       g=(await request({...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,
-        cmd:{kind:'leader',id:state.game.choices[1]}})).game
+        cmd:{kind:g.phase==='Kontrakty'?'contract':'leader',id:state.game.choices[1]}})).game
       if (g.phase==='Taktyka') assert.equal(new Set(g.players.map(p=>p.leader)).size,n)
       continue
     }
@@ -62,6 +62,8 @@ for (const local of [true,false]) for (const n of [2,3,4]) {
   }
   assert.equal(g.phase,'Koniec')
   assert.equal(g.reports.length,8)
+  assert.ok(g.players.every(p=>!!p.contract===secretGoals))
+  if (secretGoals) assert.equal(new Set(g.players.map(p=>p.contract.id)).size,n)
   assert.ok(g.reports[0].players.every(p=>p.boosts.length===1 && p.metal===1))
-  console.log(local?'local':'room',n,'players',g.round,'rounds')
+  console.log(local?'local':'room',n,'players',secretGoals?'contracts':'classic',g.round,'rounds')
 }

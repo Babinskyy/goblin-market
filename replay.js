@@ -1,3 +1,4 @@
+import {contracts} from './contracts.js'
 import {art,renderBoard} from './market.js'
 import {boostPower,amounts,label,resources,rules,talentBonus,tasks,units} from './rules.js'
 
@@ -15,12 +16,12 @@ export function frame(r,index) {
     if (e.kind==='site') for (const p of players) p.stock[2]+=e.salvage[p.id]
     if (e.kind==='site' && e.winner!==null) {
       const p=players[e.winner]
-      p.prestige+=e.site.points
+      p.prestige+=e.site.points+(e.bounty||0)
       p.stock=p.stock.map((n,i)=>n+e.site.loot[i])
     }
     if (e.kind==='theft') {
       players[e.target].stock[0]-=e.amount
-      players[e.actor].stock[0]+=e.amount+(e.bonus||0)
+      players[e.actor].stock[0]+=e.amount+(e.bonus||0)+(e.night||0)
     }
     if (e.kind==='result') for (const p of players) Object.assign(p,p.end)
   }
@@ -30,7 +31,7 @@ export function frame(r,index) {
 function strength(p,key,score) {
   const assigned=p.army.filter(u=>u.key===key)
   const base=assigned.reduce((sum,u)=>sum+units[u.type].power,0)
-  const boost=p.boosts.includes(key)?boostPower(p):0
+  const boost=p.boosts.includes(key)?(p.boostPower??boostPower(p)):0
   const bonus=p.scores[key]-base-boost, loss=p.scores[key]-score
   return `${base} siły bazowej${bonus?' + '+bonus+' za talent':''}${boost?' + '+boost+' za metal':''}${loss?' − '+loss+' za sabotaż':''} = ${score} siły`
 }
@@ -49,7 +50,7 @@ function plans(r,me) {
             const d=units[u.type], bonus=site?talentBonus(u,team):0
             return `<div class="unit-cost">${portrait(u)}
               <div>${label(u)}${site?`<small>${d.power} siły${bonus?` <em>+${bonus} za talent</em>`:''}</small>`:''}</div>
-              <span>${d.food} żywności</span></div>`
+              <span>${u.food??d.food} żywności</span></div>`
           }).join('')}
           ${site?.metal?`<small>Udział w wyprawie · ${site.metal} metalu raz za gang</small>`:''}
           ${p.boosts.includes(task.key)?'<small>Wzmocnienie · 1 metalu</small>':''}
@@ -74,14 +75,14 @@ function attack(r,e,me) {
     <div>${portrait(u)}<b>${name(from,me)}</b><small>${label(u)}</small></div>
     <div>${art(guard?'armor':theft?'coin':'poison')}${guard?'Blokada':theft?'←':'→'}</div>
     <div>${guard?portrait(guard):art(theft?'gold':'sword')}<b>${name(to,me)}</b></div></div>
-    <div class="verdict">${result}${e.bonus?' · Szczurzy Król +1 złota z banku':''}</div>`
+    <div class="verdict">${result}${e.night?' · Noc złodziei +1 złota z banku':''}${e.bonus?' · Szczurzy Król +1 złota z banku':''}</div>`
 }
 
 function contest(r,e,me) {
   const {site:s,scores,winner}=e, best=Math.max(...scores), max=Math.max(s.min,best)
   const participants=r.players.filter(p=>p.scores[s.key]>0)
   const outcome=!participants.length?'Nikt nie wysłał tu goblinów':
-    winner!==null?`${winner===me?'Wygrywasz':'Wygrywa '+r.players[winner].name}! <span class="prize" data-winner="${winner}">+${s.points} ★ · ${amounts(s.loot)}</span>`:
+    winner!==null?`${winner===me?'Wygrywasz':'Wygrywa '+r.players[winner].name}! <span class="prize" data-winner="${winner}">+${s.points+(e.bounty||0)} ★${e.bounty?' (w tym +1 za lidera)':''} · ${amounts(s.loot)}</span>`:
     best<s.min?'Za mało siły · nikt nie osiągnął minimum':'Remis na pierwszym miejscu · łup przepada'
   return `<h2>${s.name}</h2><p>Wyprawa · minimum ${s.min} siły</p>
     ${participants.map(p=>`<div class="race ${p.id===winner?'leader':''}">
@@ -100,11 +101,16 @@ function balance(r,me) {
     <tbody>${ranking.map(p=>`<tr class="${p.end.prestige===ranking[0].end.prestige?'leader':''}"><th>${name(p,me)}</th>
       ${p.stock.map((n,i)=>`<td>${delta(p.end.stock[i]-n)}</td>`).join('')}
       <td>${p.end.prestige} (${delta(p.end.prestige-p.prestige)})</td></tr>`).join('')}</tbody></table>
-    ${ranking.filter(p=>p.discard).map(p=>`<p>${p.name} · utracono ${p.discard} żywności ponad limit (${rules.foodCap}).</p>`).join('')}`
+    ${ranking[0].contract?`<h3>Tajne cele osobiste</h3>${ranking.map(p=>{
+      const {id,bonus}=p.contract
+      return `<p><b>${name(p,me)} · ${contracts[id].name} · ${bonus?'+'+bonus+' ★':'cel niewykonany'}</b> · ${contracts[id].info}</p>`
+    }).join('')}`:''}
+    ${ranking.filter(p=>p.discard).map(p=>`<p>${p.name} · utracono ${p.discard} żywności ponad limit (${r.foodCap??rules.foodCap}).</p>`).join('')}`
 }
 
 export function report(r) {
   return `<button data-replay="${r.round}">Przejrzyj rozliczenie</button>
+    ${r.event?'<p>'+r.event+'</p>':''}
     <h3>Odkryte plany</h3>${r.plans.map(l=>`<p>${l}</p>`).join('')}
     <h3>Przebieg rundy</h3>${r.lines.map(l=>`<p>${l}</p>`).join('')}`
 }

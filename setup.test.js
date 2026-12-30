@@ -6,7 +6,7 @@ test('changing mode and player count preserves names and excludes inactive field
   const html=renderHome()
   const player=Array.from(html.matchAll(/name="player".*?value="([^"]+)"/g),m=>({value:m[1],parentElement:{}}))
   assert.equal(player.length,4)
-  const elements={player,mode:{value:'local'},count:{value:'2'},nickname:{value:' Ola '},code:{value:'ab123c'}}
+  const elements={player,secretGoals:{parentElement:{}},mode:{value:'local'},count:{value:'2'},nickname:{value:' Ola '},code:{value:'ab123c'}}
   const groups={button:{}}
   for (const id of ['local','remote','join','create']) {
     assert.ok(html.includes('id="'+id+'"'))
@@ -22,14 +22,17 @@ test('changing mode and player count preserves names and excludes inactive field
   updateSetup(form)
   assert.ok(elements.code.disabled)
   assert.deepEqual(setupRequest(form),{kind:'create',name:'Ola'})
+  elements.secretGoals.checked=true
+  assert.deepEqual(setupRequest(form),{kind:'create',name:'Ola',secretGoals:true})
   elements.mode.value='join'
   updateSetup(form)
+  assert.ok(elements.secretGoals.parentElement.hidden)
   assert.ok(!elements.code.disabled)
   assert.deepEqual(setupRequest(form),{kind:'join',name:'Ola',code:'AB123C'})
   elements.mode.value='local'
   elements.count.value='3'
   updateSetup(form)
-  assert.deepEqual(setupRequest(form),{kind:'create',names:['Ada','Gracz 2','Jan']})
+  assert.deepEqual(setupRequest(form),{kind:'create',secretGoals:true,names:['Ada','Gracz 2','Jan']})
 })
 
 test('only the host sees start and needs at least two ready players',()=>{

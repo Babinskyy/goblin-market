@@ -1,3 +1,4 @@
+import {drawEvent} from './round-events.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {frame} from './replay.js'
@@ -231,6 +232,7 @@ for (const n of [2,3,4]) test(`opening market for ${n} players, full prices and 
   assert.equal(new Set(g.market.map(u=>u.type)).size,n)
   assert.ok(g.market.every(u=>u.age===0 && u.price===units[u.type].price))
   runPhase(g,'Taktyka','job',{id:0})
+  chooseEvent(g,'strike')
   assert.throws(()=>move(g,'buy',g.market[0]),/Brakuje złota/)
 })
 
@@ -382,4 +384,130 @@ test('boss boosts only the first large group, scrapper improves both boosts',()=
   assert.deepEqual(planStats(g,p,plan).scores,{fort:4,guild:3})
   p.leader='scrapper'
   assert.deepEqual(planStats(g,p,plan,['fort','guild']),{scores:{fort:6,guild:6},food:6,metal:4})
+})
+
+function chooseEvent(g,key) {
+  drawEvent(g,pool=>{
+    assert.ok(pool.includes(key))
+    return key
+  })
+}
+
+test('famine discards even food won on a trip',()=>{
+  const g=intrigue(), [a,b]=g.players
+  chooseEvent(g,'famine')
+  g.sites[0].loot[1]=2
+  lock(g,a,'fort')
+  lock(g,b)
+  assert.deepEqual(g.players.map(p=>p.stock[1]),[0,0])
+  assert.deepEqual(g.reports[0].players.map(p=>p.discard),[4,3])
+})
+
+test('market discount stacks with miser without changing cage prices',()=>{
+  const g=setup(), p=g.players[g.actor], [u,v]=g.market
+  chooseEvent(g,'market')
+  p.leader='miser'
+  runPhase(g,'Taktyka','job',{id:0})
+  assert.throws(()=>move(g,'buy',u))
+  move(g,'buy',{id:u.id,price:u.price-3})
+  assert.equal(p.stock[0],15-u.price)
+  assert.equal(recruitPrice(g,g.players[g.actor],v),v.price-2)
+  chooseEvent(g,'strike')
+  assert.equal(recruitPrice(g,g.players[g.actor],v),v.price)
+})
+
+test('night pays each successful thief from the bank, respecting cap and king',()=>{
+  const g=intrigue(), [a,b]=g.players
+  chooseEvent(g,'thieves')
+  a.leader='king'
+  a.army.push({id:++g.serial,type:'rat'})
+  lock(g,a,'steal1','steal1','steal1')
+  lock(g,b)
+  assert.deepEqual([a.stock[0],b.stock[0]],[13,6])
+  const r=g.reports[0]
+  assert.deepEqual(r.events.slice(-3).map(e=>e.night),[1,1,0])
+  assert.equal(frame(r,r.events.length).players[0].stock[0],13)
+})
+
+test('strike lets one orc stop three attacks',()=>{
+  const g=intrigue(), [a,b]=g.players
+  chooseEvent(g,'strike')
+  a.army[0].type='orc'
+  b.army.push({id:++g.serial,type:'rat'})
+  lock(g,a,'guard')
+  lock(g,b,'steal0','sabotage0','steal0')
+  assert.equal(g.reports[0].events.filter(e=>e.kind==='block').length,3)
+})
+
+test('feast follows assignment order even for higher IDs and non-trip orders',()=>{
+  const g=intrigue(), [a,b]=g.players
+  chooseEvent(g,'feast')
+  const [first,second]=a.army
+  second.type='ogre'
+  a.stock[1]=1
+  assert.throws(()=>lock(g,a,'fort','guard'))
+  act(g,a.id,{kind:'lock',orders:[{id:second.id,key:'guard'},{id:first.id,key:'fort'}]})
+  lock(g,b,'guard')
+  assert.deepEqual(g.reports[0].players.map(p=>p.food),[1,0])
+  assert.deepEqual(g.reports[0].players[0].army.map(u=>u.food),[1,0])
+})
+
+test('scrapyard adds one strength to every boost including scrapper',()=>{
+  const g=intrigue(), [a,b]=g.players
+  chooseEvent(g,'scrapyard')
+  a.leader='scrapper'
+  for (const p of [a,b]) act(g,p.id,{kind:'lock',orders:[{id:p.army[0].id,key:'fort'}],boosts:['fort']})
+  assert.deepEqual(g.reports[0].events[0].scores,[6,5])
+})
+
+test('bounty requires a sole leader and a shared expedition, even after standings change',()=>{
+  const g=intrigue(), [a,b]=g.players
+  drawEvent(g,pool=>{
+    assert.ok(!pool.includes('bounty'))
+    return 'strike'
+  })
+  a.prestige=1
+  chooseEvent(g,'bounty')
+  a.stock[2]=b.stock[2]=2
+  b.army[1].type='orc'
+  lock(g,a,'guild')
+  lock(g,b,'fort','guild')
+  const r=g.reports[0]
+  assert.deepEqual(r.events.map(e=>e.bounty),[0,1])
+  assert.equal(b.prestige,8)
+  assert.equal(frame(r,2).players[1].prestige,8)
+})
+
+test('black market ignores expired offers and pays once alongside trickster',()=>{
+  const g=trade(), [a,b]=g.order.map(id=>g.players[id])
+  chooseEvent(g,'blackMarket')
+  a.leader='trickster'
+  move(g,'sell',sale)
+  act(g,b.id,{kind:'reject'})
+  assert.equal(g.tradeBonusPaid,false)
+  for (const p of [a,b]) {
+    move(g,'sell',sale)
+    act(g,p.id,{kind:'accept',pay:pack(5)})
+  }
+  assert.deepEqual([a.stock[0],b.stock[0]],[10,9])
+})
+
+test('fog lowers all thresholds and weakens both ordinary and hob sabotage',()=>{
+  const g=intrigue(), [a,b]=g.players
+  chooseEvent(g,'fog')
+  assert.deepEqual(g.sites.map(s=>s.min),[1,3])
+  b.army[1].type='hob'
+  lock(g,a,'fort','fort')
+  lock(g,b,'sabotage0','sabotage0')
+  assert.deepEqual(g.reports[0].events.slice(0,2).map(e=>e.loss),[1,2])
+})
+
+test('race rewards the easiest site regardless of position',()=>{
+  const g=intrigue(), [a,b]=g.players
+  g.sites.reverse()
+  chooseEvent(g,'race')
+  assert.deepEqual(g.sites.map(s=>s.points),[4,5])
+  lock(g,a,'fort')
+  lock(g,b)
+  assert.equal(a.prestige,5)
 })

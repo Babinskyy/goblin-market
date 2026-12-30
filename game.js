@@ -1,5 +1,7 @@
+import {contracts,recordCamp} from './contracts.js'
 import {randomInt} from 'node:crypto'
 import {leaders,recruitPrice,income,jobs, units, trips, rules, label, tasks, planStats, amounts} from './rules.js'
+import {drawEvent} from './round-events.js'
 import {resolve} from './resolution.js'
 
 export function check(ok, message='Niedozwolony ruch') {
@@ -60,29 +62,14 @@ function phase(g,name) {
 function round(g) {
   g.round++
   g.sites=trips.map(pool=>({...pool[randomInt(pool.length)]}))
-  const featured=g.sites[randomInt(g.sites.length)]
-  switch (randomInt(3)) {
-    case 0:
-      featured.points++
-      g.event='Nagroda burmistrza · '+featured.name+' daje +1 prestiżu'
-      break
-    case 1:
-      featured.min--
-      g.event='Przekupieni strażnicy · '+featured.name+' wymaga o 1 mniej siły'
-      break
-    case 2:
-      featured.loot=add(featured.loot,[1,0,0])
-      g.event='Ukryta skrytka · '+featured.name+' daje +1 złota'
-      break
-  }
-  g.event+=' (wliczono)'
+  drawEvent(g)
   for (const p of g.players) Object.assign(p,{usedRound:false,job:null,passed:false,ready:false})
   refreshMarket(g)
   phase(g,'Taktyka')
 }
-export function game(names,now=Date.now()) {
+export function game(names,now=Date.now(),secretGoals=false) {
   check(names.length>=2 && names.length<=4)
-  const g={round:0,now,turn:0,serial:0,history:[],reports:[],market:names.map(()=>null),deck:openingDeck(names.length),
+  const g={secretGoals,round:0,now,turn:0,serial:0,history:[],reports:[],market:names.map(()=>null),deck:openingDeck(names.length),
     order:shuffle(names.keys()),players:[]}
   g.players=names.map((name,id)=>({name,id,prestige:0,stock:[rules.startGold,0,0],army:[{id:++g.serial,type:'servant'}]}))
   const pool=shuffle(Object.keys(leaders))
@@ -102,6 +89,7 @@ function recruitment(g,p,a) {
     check(p.stock[0]>=a.price,'Brakuje złota')
     p.stock[0]-=a.price
     place(p,u)
+    recordCamp(p)
     g.market[i]=null
     log(g,p.name+' kupuje '+label(u)+' za '+a.price+' złota')
   }
@@ -168,6 +156,12 @@ function close(g,buyer) {
     log(g,s.name+' oddaje '+describe(o.give,sold)+' ↔ '+b.name+' oddaje '+describe(pay,bought))
     s.stock=add(subtract(s.stock,o.give.stock),pay.stock)
     b.stock=add(subtract(b.stock,pay.stock),o.give.stock)
+    if (g.eventKey==='blackMarket' && !g.tradeBonusPaid) {
+      g.tradeBonusPaid=true
+      s.stock[0]++
+      b.stock[0]++
+      log(g,'Czarny rynek · '+s.name+' i '+b.name+' otrzymują po 1 złota z banku')
+    }
     for (const player of [s,b]) if (player.leader==='trickster' && !player.usedRound) {
       player.usedRound=true
       player.stock[0]++
@@ -177,6 +171,8 @@ function close(g,buyer) {
     bought.forEach(u=>remove(b,u))
     sold.forEach(u=>place(b,u))
     bought.forEach(u=>place(s,u))
+    recordCamp(s,b)
+    recordCamp(b,s)
   } else log(g,'Oferta gracza '+s.name+' wygasła')
   g.offer=null
   idle(g)
@@ -241,6 +237,7 @@ function lock(g,p,a) {
     check(p.army.some(u=>u.id===id) && !plan[id] && options.some(t=>t.key===key),'Nieprawidłowe zadanie')
     plan[id]=key
   }
+  plan.order=a.orders.map(o=>o.id)
   const boosts=a.boosts===undefined?[]:a.boosts
   check(Array.isArray(boosts) && boosts.length<=g.sites.length && new Set(boosts).size===boosts.length &&
     boosts.every(key=>g.sites.some(s=>s.key===key) && Object.values(plan).includes(key)),'Nieprawidłowe wzmocnienie')
@@ -269,16 +266,29 @@ function advancePlans(g) {
 export function act(g,id,a) {
   const p=g.players[id]
   check(p)
-  if (g.phase==='Przywódcy') {
-    check(a.kind==='leader' && !p.leader && g.pairs[id].includes(a.id),'Wybierz jednego ze swoich przywódców')
-    p.leader=a.id
+  if (g.pairs) {
+    const leader=g.phase==='Przywódcy'
+    check(a.kind===(leader?'leader':'contract') && !p.ready && g.pairs[id].includes(a.id),
+      leader?'Wybierz jednego ze swoich przywódców':'Wybierz jeden ze swoich kontraktów')
+    if (leader) p.leader=a.id
+    else {
+      p.contract={id:a.id,progress:0}
+      if (a.id==='merchant') p.contract.partners=[]
+      recordCamp(p)
+    }
     p.ready=true
     g.actor=g.order.find(i=>!g.players[i].ready)
-    if (g.actor===undefined) {
-      delete g.pairs
-      round(g)
+    if (g.actor!==undefined) return
+    if (leader && g.secretGoals) {
+      const pool=shuffle(Object.keys(contracts).filter(key=>key!=='merchant' || g.players.length>2))
+      g.pairs=g.players.map(player=>{
+        player.ready=false
+        return pool.splice(0,2)
+      })
+      return phase(g,'Kontrakty')
     }
-    return
+    delete g.pairs
+    return round(g)
   }
   if (g.phase==='Planowanie') {
     if (a.kind!=='convert') return lock(g,p,a)
@@ -323,8 +333,9 @@ export function tick(g,now,online) {
       act(g,g.actor,{kind:'skip'})
   }
   if (now>=g.until) {
-    if (g.phase==='Przywódcy') {
-      while (g.pairs) act(g,g.actor,{kind:'leader',id:g.pairs[g.actor][0]})
+    if (g.pairs) {
+      const pairs=g.pairs, kind=g.phase==='Przywódcy'?'leader':'contract'
+      while (g.pairs===pairs) act(g,g.actor,{kind,id:pairs[g.actor][0]})
       return
     }
     if (['Planowanie','Rozliczenie'].includes(g.phase)) {
@@ -336,11 +347,12 @@ export function tick(g,now,online) {
     act(g,g.actor,{kind,id:0})
   }
 }
-export function view(g,me) {
+export function view(g,me,local=false) {
   const {deck,serial,seen,pairs,players,...publicState}=g
   if (pairs && !players[me].ready) publicState.choices=pairs[me]
   return {...publicState,me,players:players.map(({plan,boosts,protect,...p})=>{
-    if (pairs && p.id!==me) delete p.leader
+    if (g.phase==='Przywódcy' && p.id!==me) delete p.leader
+    if (g.phase!=='Koniec' && (p.id!==me || (local && g.phase!=='Planowanie'))) delete p.contract
     return p
   })}
 }

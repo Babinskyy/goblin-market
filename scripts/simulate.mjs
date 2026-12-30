@@ -36,7 +36,9 @@ function plan(g,p) {
       orders.push({id:u.id,key})
     }
     for (const s of g.sites) if (orders.some(o=>o.key===s.key) && Math.random()<0.5) boosts.push(s.key)
-    const {food,metal,scores}=planStats(g,p,Object.fromEntries(orders.map(o=>[o.id,o.key])),boosts)
+    const assignments=Object.fromEntries(orders.map(o=>[o.id,o.key]))
+    assignments.order=orders.map(o=>o.id)
+    const {food,metal,scores}=planStats(g,p,assignments,boosts)
     if (food>p.stock[1] || metal>p.stock[2]) continue
     let value=Math.random()+orders.length*0.25-metal*0.15
     for (const s of g.sites) if (scores[s.key]>=s.min)

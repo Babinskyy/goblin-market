@@ -14,7 +14,7 @@ const btn=(text,action,disabled=false,primary=false)=>{
   return `<button data-action="${i}" ${disabled?'disabled':''} class="${primary?'primary':''}">${text}</button>`
 }
 const error=text=>$('#error').textContent=text
-let protect=false,selectedUnit,plan={},boosts=[],hidden=false
+let protect=false,selectedUnit,plan={order:[]},boosts=[],hidden=false
 let playback,recording
 const archive=$('#archive')
 function startReplay(r) {
@@ -100,8 +100,13 @@ main.onclick=e=>{
   const task=e.target.closest('[data-order]')
   if (task && !busy) {
     selectedUnit=Number(task.dataset.order)
-    if (task.dataset.task) plan[selectedUnit]=task.dataset.task
-    else delete plan[selectedUnit]
+    if (task.dataset.task) {
+      if (!plan[selectedUnit]) plan.order.push(selectedUnit)
+      plan[selectedUnit]=task.dataset.task
+    } else {
+      delete plan[selectedUnit]
+      plan.order=plan.order.filter(id=>id!==selectedUnit)
+    }
     boosts=boosts.filter(key=>Object.values(plan).includes(key))
     redraw()
     main.querySelector('[data-task][aria-pressed="true"]').focus({preventScroll:true})
@@ -187,7 +192,7 @@ async function refresh(data={kind:'state'}) {
       selectedUnit=undefined
       hidden=state.local
       protect=false
-      plan={}
+      plan={order:[]}
       boosts=[]
       $('#cheat').close()
     }
@@ -238,12 +243,12 @@ function pack(key) {
   return {stock:resources.map((_,i)=>n(i)),ids}
 }
 function submitOrders(plan) {
-  const orders=Object.entries(plan).map(([id,key])=>({id:Number(id),key}))
+  const orders=plan.order.map(id=>({id,key:plan[id]}))
   send({kind:'lock',orders,boosts,protect})
 }
 function play() {
   const reveal=()=>{hidden=false;redraw()}
-  if (g.phase==='Przywódcy') return chooseLeader(g,room,btn,hidden,reveal)
+  if (g.phase==='Przywódcy' || g.phase==='Kontrakty') return chooseLeader(g,room,btn,hidden,reveal)
   const board=g.phase==='Handel'?renderTrade(g,room,btn,submitTrade):
     isMarket()?renderMarket(g,room,selectedUnit,btn):
     g.phase==='Planowanie'?planning(g,room,btn,plan,hidden,reveal,submitOrders,selectedUnit,boosts,protect,()=>{protect=!protect;redraw()}):

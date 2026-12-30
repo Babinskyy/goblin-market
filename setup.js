@@ -48,6 +48,9 @@ export function renderHome() {
           </div>
           <p id="create">Podaj kod pokoju pozostałym graczom. Każdy gra w osobnej karcie lub na swoim urządzeniu.</p>
         </fieldset>
+        <label class="secret-goals"><input type="checkbox" name="secretGoals">
+          <span><b>Tajne cele osobiste</b><br>Tryb zaawansowany · wybierz 1 z 2 kontraktów za 1–2 prestiżu.</span>
+        </label>
         <button class="primary" type="submit"></button>
       </div>
     </form>`)
@@ -61,6 +64,7 @@ export function updateSetup(form) {
     group.hidden=id==='remote'?local:id!==mode.value
     if (group.tagName==='FIELDSET') group.disabled=group.hidden
   }
+  form.elements.secretGoals.parentElement.hidden=mode.value==='join'
   code.disabled=mode.value!=='join'
   player.forEach((input,i)=>input.disabled=input.parentElement.hidden=i>=Number(count.value))
   form.querySelector('button').textContent=modes.find(([id])=>id===mode.value)[2]
@@ -68,9 +72,10 @@ export function updateSetup(form) {
 
 export function setupRequest(form) {
   const {mode,player,nickname,code}=form.elements
-  if (mode.value==='local') return {kind:'create',names:Array.from(player).filter(i=>!i.disabled).map(i=>i.value.trim())}
+  const create=form.elements.secretGoals.checked?{kind:'create',secretGoals:true}:{kind:'create'}
+  if (mode.value==='local') return {...create,names:Array.from(player).filter(i=>!i.disabled).map(i=>i.value.trim())}
   const name=nickname.value.trim()
-  return mode.value==='join'?{kind:'join',name,code:code.value.trim().toUpperCase()}:{kind:'create',name}
+  return mode.value==='join'?{kind:'join',name,code:code.value.trim().toUpperCase()}:{...create,name}
 }
 
 export function renderLobby(room,code,btn) {
@@ -79,6 +84,7 @@ export function renderLobby(room,code,btn) {
   return frame(`<h1>Kod pokoju</h1><strong class="room-code">${code}</strong>
     <p>Przekaż kod pozostałym graczom.</p>
     <div class="panel">
+      ${room.secretGoals?'<p>Tajne cele osobiste · włączone</p>':''}
       <h2>Gracze · ${members.length}/4</h2>
       <ol>${portraits.map((portrait,i)=>{
         const m=members[i]

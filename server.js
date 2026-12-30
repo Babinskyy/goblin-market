@@ -14,7 +14,7 @@ function join(room,name) {
   return member
 }
 function start(room) {
-  room.g=game(room.members.map(m=>m.name))
+  room.g=game(room.members.map(m=>m.name),Date.now(),room.secretGoals)
   room.match=randomUUID()
 }
 function seat(room,index) {
@@ -41,7 +41,7 @@ function api(a) {
     do code=randomBytes(3).toString('hex').toUpperCase()
     while (rooms.has(code))
     const local=Array.isArray(a.names)
-    const room={code,local,members:[],last:Date.now(),actions:new Set()}
+    const room={code,local,secretGoals:a.secretGoals===true,members:[],last:Date.now(),actions:new Set()}
     for (const name of local?a.names:[a.name]) join(room,name)
     if (local) start(room)
     rooms.set(code,room)
@@ -88,11 +88,12 @@ function api(a) {
     }
     room.actions.add(a.key)
   }
-  return {local:room.local,host:index===0,index,match:room.match,
+  return {local:room.local,secretGoals:room.secretGoals,host:index===0,index,match:room.match,
     members:room.members.map(({name,ready},i)=>({name,ready,online:online(room,member.last).includes(i)})),
-    game:room.g && view(room.g,seat(room,index))}
+    game:room.g && view(room.g,seat(room,index),room.local)}
 }
 const files={
+  '/contracts.js':'contracts.js',
   '/street-leaders.png':'assets/leaders.png',
   '/avatars.png':'assets/avatars.png',
   '/setup.css':'setup.css','/setup.js':'setup.js','/logo.svg':'logo.svg',

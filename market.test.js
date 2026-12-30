@@ -168,7 +168,7 @@ test('contextual help, private handoff, plan costs and shared final ranking',()=
     if (g.phase==='Planowanie') {
       assert.doesNotMatch(planning(v,room,btn,{},true),/data-order/)
       assert.match(html,/data-order/)
-      assert.equal(budget(v,{[v.players[v.me].army[0].id]:'guard'}).food,1)
+      assert.equal(budget(v,{[v.players[v.me].army[0].id]:'guard'}).food,g.eventKey==='feast'?0:1)
     }
     const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Planowanie:'lock',Rozliczenie:'next'}[g.phase]
     act(g,g.actor,{kind,id:0,orders:[]})

@@ -22,15 +22,49 @@ Przed pierwszą rundą każdy dostaje dwie losowe karty z puli ośmiu. Pary nie 
 
 W trakcie gry możesz rozwinąć obóz rywala, żeby przeczytać opis jego zdolności. Ruda Złomiara i Stary Wiedźmiarz korzystają z przycisków podczas planowania. Wymiana Rudy jest natychmiastowa. Ochrona Wiedźmiarza działa po zatwierdzeniu planu i zużywa się dopiero po anulowaniu sabotażu, który odebrałby siłę. Pozostałe zdolności działają automatycznie. Ceny, dochody i siła wypraw na ekranie uwzględniają premie.
 
+## Tajne cele osobiste
+
+Przed rozpoczęciem gry lokalnej lub utworzeniem pokoju zaznacz „Tajne cele osobiste”. Po wyborze przywódców każdy wybiera jeden z dwóch kontraktów według tych samych zasad. Karty się nie powtarzają. W pokoju postęp widzisz na swojej planszy, a na wspólnym komputerze dopiero po odsłonięciu własnego planu.
+
+| Kontrakt | Warunek | Prestiż |
+| --- | --- | --- |
+| Król złodziei | Ukradnij 5 złota od rywali. Premie z banku się nie liczą. | 2 |
+| Kolekcjoner | Miej jednocześnie 5 różnych typów postaci, wliczając sługę. | 1 |
+| Kupiec | Wymień się z dwoma różnymi graczami. Karta dostępna od 3 graczy. | 1 |
+| Samotny wilk | Wygraj 3 wyprawy pojedynczą postacią. | 2 |
+| Sabotażysta | Odbierz rywalom siłę sabotażem w 3 różnych rundach. | 2 |
+| Zdobywca | Wygraj 2 wyprawy w tej samej rundzie. | 1 |
+| Na warcie | Wygraj bez utraty siły przez sabotaż ani złota przez kradzież. | 2 |
+| Łowca trofeów | Wygraj 2 wyprawy z obowiązkową opłatą w metalu. | 2 |
+
+W bilansie ósmej rundy gra ujawnia kontrakty i przyznaje premie. „Na warcie” rozlicza jako ostatni kontrakt. Gracz musi wtedy prowadzić lub dzielić pierwsze miejsce.
+
 ## Pierwsza runda
 
 Przycisk **?** obok nazwy fazy otwiera krótką ściągę. W pokoju zegar biegnie także wtedy, gdy czytasz pomoc.
 
-1. **Taktyka.** Zaczynasz z 9 sztukami złota i darmowym goblinem sługą. Ma 1 siły, zużywa 1 żywności na zadanie i nie ma talentu. Zajmuje jedno miejsce w obozie. Możesz nim handlować, ale nie kupisz go na targu. Sprawdź trzy wyprawy oraz wydarzenie rundy (większy prestiż, łatwiejszy cel lub dodatkowe złoto). Gwiazdki oznaczają prestiż. Wybierz dochód, który otrzymasz po ostatnim wyborze.
+1. **Taktyka.** Zaczynasz z 9 sztukami złota i darmowym goblinem sługą. Ma 1 siły, zużywa 1 żywności na zadanie i nie ma talentu. Zajmuje jedno miejsce w obozie. Możesz nim handlować, ale nie kupisz go na targu. Sprawdź trzy wyprawy oraz wydarzenie rundy. Gwiazdki oznaczają prestiż. Wybierz dochód, który otrzymasz po ostatnim wyborze.
 2. **Rekrutacja.** Kup jedną postać albo oszczędzaj. Klatek jest tyle, ilu graczy. Na targu każdy typ postaci występuje najwyżej raz. Po zakupie klatka pozostaje pusta do następnej rundy. Pierwszy targ oferuje wojownika i padlinożercę po 8 złota. Przy trzech graczach dochodzi szczur za 7, a przy czterech także hobgoblin za 10. Ceny spadają o 1 złota co rundę. Po trzech rundach niesprzedana postać znika. W obozie mieści się sześć postaci.
 3. **Handel.** Wystaw ofertę, pomiń ruch lub zgłoś gotowość do zakończenia fazy. Do licytacji potrzeba minimum trzech osób. Najpierw zapisz zmienioną propozycję, dopiero potem ją zatwierdź.
 4. **Planowanie.** Każdej postaci możesz przydzielić jedno zadanie. Postacie w obozie odpoczywają za darmo. Pozostałe zużywają żywność. Trzecia wyprawa kosztuje dodatkowo 1 lub 2 metalu za gang. Na każdej wyprawie można wydać jeszcze 1 metalu za +2 siły, raz na gang. Wszystkie koszty ponosisz również w przypadku porażki. Plany są tajne do ostatniego zatwierdzenia.
 5. **Rozliczenie.** W obu trybach masz 90 sekund na ręczne przeglądanie wyników. W pokoju każdy klika „Gotowy” w swoim tempie, a na wspólnym komputerze wystarczy jedno potwierdzenie. Po upływie czasu lub po potwierdzeniu przez wszystkich rozpoczyna się następna runda. Wyniki można ponownie przejrzeć w raporcie. Warta blokuje jedną próbę kradzieży lub sabotażu. Sabotaż odejmuje 2 siły tam, gdzie rywal ma jej najwięcej (przy remisie od lewej). Decyduje kolejność graczy, następnie postaci w gangu. Talenty mogą zmienić te wartości. Każdy cel nagradza jedyny najsilniejszy gang, jeśli osiągnął minimum. Przy remisie liderów łup przepada. Na końcu złodzieje zabierają po 1 sztuce złota, a szczury po 2, także z nowych łupów. Jeden gang może stracić przez kradzieże najwyżej 2 złota w rundzie. Do następnej rundy przechodzą najwyżej 2 porcje żywności.
+
+## Wydarzenia rundy
+
+Na początku rundy gra losuje jedno wydarzenie. Zmiany cen, progów siły i nagród widać od razu na kartach. Premie z wydarzeń sumują się z talentami postaci i zdolnościami przywódców.
+
+| Wydarzenie | Efekt |
+| --- | --- |
+| Wielki głód | Po rozliczeniu przepada cała pozostała żywność, także zdobyta na wyprawie. |
+| Dzień targowy | Każda postać na targu kosztuje o 2 złota mniej tylko w tej rundzie. |
+| Noc złodziei | Bank dopłaca 1 złota za każdą udaną kradzież. Limit strat ofiary pozostaje bez zmian. |
+| Strajk ochrony | Każda postać na warcie blokuje dodatkową próbę. |
+| Goblińska uczta | W każdym gangu pierwsza postać z przydzielonym zadaniem nie zużywa żywności. Jeśli wróci do obozu, premia przechodzi na następną w kolejności przydziału. |
+| Złomowisko | Wzmocnienie metalem daje +3 siły, a z Brudnym Złomiarzem +4. |
+| Łowcy nagród | Za każdą wygraną wyprawę, w której pokonasz lidera z początku rundy, dostajesz +1 prestiżu. Przy remisie na szczycie gra pomija to wydarzenie w losowaniu. |
+| Czarny rynek | Obie strony pierwszej udanej wymiany w rundzie dostają po 1 złota z banku. |
+| Gęsta mgła | Każdy sabotaż odbiera o 1 siły mniej. Próg każdej wyprawy spada o 1. |
+| Wielka gonitwa | Wyprawa z najniższym progiem siły daje +2 prestiżu. |
 
 ## Dochody i oszczędzanie
 
@@ -49,7 +83,7 @@ node --test --test-isolation=none
 node check-http.js
 ```
 
-Druga komenda wymaga działającego serwera na domyślnym porcie. Tworzy sześć tymczasowych partii i sprawdza ich zakończenie oraz ponowienie akcji. Parametry rozgrywki i katalog postaci znajdziesz w `rules.js`, rozliczenie w `resolution.js`, a przebieg partii w `game.js`.
+Druga komenda wymaga działającego serwera na domyślnym porcie. Tworzy po sześć tymczasowych partii z kontraktami i bez nich i sprawdza ich zakończenie oraz ponowienie akcji. Parametry rozgrywki i katalog postaci znajdziesz w `rules.js`, rozliczenie w `resolution.js`, a przebieg partii w `game.js`.
 
 Polecenie `node scripts/simulate.mjs 500` rozgrywa po 500 partii dla 2, 3 i 4 graczy bez handlu między gangami. Po pierwszym zakupie gracze wybierają najtańszą postać, najdroższą dostępną za posiadane złoto albo do końca szóstej rundy oszczędzają na postacie o cenie bazowej od 12 złota, korzystając także z przecen. Kolumna `second` pokazuje średnią rundę drugiego zakupu, przyjmując 9 w razie braku zakupu. Symulacja losuje plany i wybiera wysoko oceniane wyprawy, nie przewiduje ruchów przeciwników.
 

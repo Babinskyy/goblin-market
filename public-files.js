@@ -2,7 +2,8 @@ import {units} from './rules.js'
 
 export const files={
   '/audio.js':'audio.js',
-  ...Object.fromEntries(['market',...Object.keys(units).filter(id=>units[id].count)]
+  '/audio/credits.txt':'assets/audio/credits.txt',
+  ...Object.fromEntries(['goblin-tinker-soldier-spy',...Object.keys(units).filter(id=>units[id].count)]
     .map(id=>['/audio/'+id+'.mp3','assets/audio/'+id+'.mp3'])),
   '/contracts.js':'contracts.js',
   '/street-leaders.png':'assets/leaders.png',
@@ -15,5 +16,6 @@ export const files={
     'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword',
   ].map(id=>['/'+id+'.png','assets/'+id+'.png'])),
   '/scene.png':'docs/art-reference/rekrutacja.png',
+  '/market-square.svg':'assets/market-square.svg',
   '/market-effects.svg':'assets/market-effects.svg',
   '/':'index.html','/client.js':'client.js','/rules.js':'rules.js','/style.css':'style.css'}

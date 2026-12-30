@@ -8,7 +8,7 @@ import {summary} from './replay.js'
 import {leaders,rules} from './rules.js'
 
 function draft(n=4) {
-  const g=game(['Ada','Ola','Jan','Ewa'].slice(0,n),0,true)
+  const g=game(['Ada','Ola','Jan','Ewa'].slice(0,n),0)
   tick(g,g.until,g.order)
   assert.equal(g.phase,'Kontrakty')
   return g

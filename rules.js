@@ -56,6 +56,9 @@ export function talentBonus(u,team) {
   return bonus
 }
 
+export function foodCarryLimit(g,p) {
+  return g.eventKey==='famine'?0:rules.foodCap+(p.leader==='cook'?1:0)
+}
 export function foodCost(g,u,plan) {
   if (g.eventKey!=='feast') return units[u.type].food
   const [first]=plan.order??Object.keys(plan).map(Number)
@@ -92,3 +95,20 @@ export const leaders={
 export const boostPower=(p,g,first=true)=>rules.boost+(g?.eventKey==='scrapyard'?1:0)+(first && p?.leader==='scrapper'?1:0)
 export const recruitPrice=(g,p,u)=>u.price-(g.eventKey==='market'?2:0)-(p.leader==='miser' && g.round%2===1?1:0)
 export const income=(p,id)=>p.leader==='cook' && id===1?[1,6,0]:jobs[id][1]
+
+// An auction can settle with just one buyer. Reserve the largest possible camp gain.
+export function available(g,p,except) {
+  const stock=[...p.stock], locked=new Set()
+  let space=rules.camp-p.army.length
+  for (const o of g.offers) {
+    if (o===except) continue
+    const seller=o.seller===p.id
+    const pack=seller?o.give:o.bids[p.id]
+    if (!pack) continue
+    pack.stock.forEach((n,i)=>stock[i]-=n)
+    pack.ids.forEach(id=>locked.add(id))
+    const incoming=seller?Object.values(o.bids).map(b=>b.ids.length):[o.give.ids.length]
+    space-=Math.max(pack.ids.length,...incoming)-pack.ids.length
+  }
+  return {stock,army:p.army.filter(u=>!locked.has(u.id)),space}
+}

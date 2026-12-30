@@ -2,11 +2,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
 
+test('home defaults to joining a room and keeps local play under more options',()=>{
+  const html=renderHome()
+  assert.doesNotMatch(html,/name="secretGoals"/)
+  const tabs=html.match(/class="setup-options modes"[^>]*>(.*?)<\/div>/s)[1]
+  assert.deepEqual([...tabs.matchAll(/value="(\w+)"( checked)?/g)].map(m=>[m[1],!!m[2]]),
+    [['join',true],['create',false]])
+  assert.match(html,/<details class="other-modes">.*?name="mode" value="local"\s*>.*?<\/details>/s)
+})
+
 test('changing mode and player count preserves names and excludes inactive fields',()=>{
   const html=renderHome()
   const player=Array.from(html.matchAll(/name="player".*?value="([^"]+)"/g),m=>({value:m[1],parentElement:{}}))
   assert.equal(player.length,4)
-  const elements={player,secretGoals:{parentElement:{}},mode:{value:'local'},count:{value:'2'},nickname:{value:' Ola '},code:{value:'ab123c'}}
+  const elements={player,mode:{value:'local'},count:{value:'2'},nickname:{value:' Ola '},code:{value:'ab123c'}}
   const groups={button:{}}
   for (const id of ['local','remote','join','create']) {
     assert.ok(html.includes('id="'+id+'"'))
@@ -22,17 +31,14 @@ test('changing mode and player count preserves names and excludes inactive field
   updateSetup(form)
   assert.ok(elements.code.disabled)
   assert.deepEqual(setupRequest(form),{kind:'create',name:'Ola'})
-  elements.secretGoals.checked=true
-  assert.deepEqual(setupRequest(form),{kind:'create',name:'Ola',secretGoals:true})
   elements.mode.value='join'
   updateSetup(form)
-  assert.ok(elements.secretGoals.parentElement.hidden)
   assert.ok(!elements.code.disabled)
   assert.deepEqual(setupRequest(form),{kind:'join',name:'Ola',code:'AB123C'})
   elements.mode.value='local'
   elements.count.value='3'
   updateSetup(form)
-  assert.deepEqual(setupRequest(form),{kind:'create',secretGoals:true,names:['Ada','Gracz 2','Jan']})
+  assert.deepEqual(setupRequest(form),{kind:'create',names:['Ada','Gracz 2','Jan']})
 })
 
 test('only the host sees start and needs at least two ready players',()=>{
@@ -46,14 +52,11 @@ test('only the host sees start and needs at least two ready players',()=>{
   members[1].ready=true
   assert.ok(lobby(0).includes('[start false]'))
   assert.ok(!lobby(1).includes('[start'))
-  assert.ok(lobby(1).includes('Jan (Ty)'))
 })
 
-test('player portraits match seats in local setup and lobby',()=>{
+test('local setup keeps portraits and lobby lists only names',()=>{
   const members=['Ada','Jan','Ola','Ewa'].map(name=>({name,online:true,ready:false}))
   const lobby=renderLobby({members,index:0,host:true},'123ABC',()=>'')
-  for (const html of [renderHome(),lobby]) {
-    assert.deepEqual(html.match(/avatar-\d/g),['avatar-1','avatar-2','avatar-3','avatar-4'])
-    assert.ok(!html.includes('/atlas.png'))
-  }
+  assert.deepEqual(renderHome().match(/avatar-\d/g),['avatar-1','avatar-2','avatar-3','avatar-4'])
+  assert.deepEqual(lobby.match(/<li>.*?<\/li>/g),members.map(m=>`<li><b>${m.name}</b></li>`))
 })

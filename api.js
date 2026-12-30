@@ -12,11 +12,11 @@ function join(room,name) {
   return member
 }
 function start(room) {
-  room.g=game(room.members.map(m=>m.name),Date.now(),room.secretGoals)
+  room.g=game(room.members.map(m=>m.name))
   room.match=randomUUID()
 }
 function seat(room,index) {
-  return room.local ? room.g.offer?.pending[0] ?? room.g.actor ?? 0 : index
+  return room.local ? room.g.offers?.[0]?.pending[0] ?? room.g.actor ?? 0 : index
 }
 function online(room,now) {
   return room.members.flatMap((m,i)=>now-m.last<6000?[i]:[])
@@ -40,7 +40,7 @@ function api(a) {
     do code=randomBytes(3).toString('hex').toUpperCase()
     while (rooms.has(code))
     const local=Array.isArray(a.names)
-    const room={code,local,secretGoals:a.secretGoals===true,members:[],last:Date.now(),actions:new Set()}
+    const room={code,local,members:[],last:Date.now(),actions:new Set()}
     for (const name of local?a.names:[a.name]) join(room,name)
     if (local) start(room)
     rooms.set(code,room)
@@ -87,7 +87,7 @@ function api(a) {
     }
     room.actions.add(a.key)
   }
-  return {local:room.local,secretGoals:room.secretGoals,host:index===0,index,match:room.match,
+  return {local:room.local,host:index===0,index,match:room.match,
     members:room.members.map(({name,ready},i)=>({name,ready,online:online(room,member.last).includes(i)})),
     game:room.g && view(room.g,seat(room,index),room.local)}
 }

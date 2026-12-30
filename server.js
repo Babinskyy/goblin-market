@@ -10,7 +10,7 @@ export const server=createServer(async(req,res)=>{
     if (Object.hasOwn(files,req.url)) {
       const file=files[req.url]
       const type=file.split('.').pop()
-      res.setHeader('Content-Type',({mp3:'audio/mpeg',js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',svg:'image/svg+xml'})[type])
+      res.setHeader('Content-Type',({txt:'text/plain; charset=utf-8',mp3:'audio/mpeg',js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',svg:'image/svg+xml'})[type])
       if (type==='png' || type==='mp3') res.setHeader('Cache-Control','private, max-age=3600')
       res.end(await readFile(new URL(file,import.meta.url)))
     } else res.writeHead(404).end()

@@ -1,6 +1,9 @@
 # Dźwięki targu
 
-Oryginalny motyw instrumentalny `market.mp3` trwa 72 sekundy i gra w pętli.
+Utwór `goblin-tinker-soldier-spy.mp3` gra w pętli przez całą partię
+z głośnością ustawioną na 12%.
+
+[Autor i licencja utworu „Goblin Tinker Soldier Spy”](credits.txt).
 
 Efekty zakupów pochodzą z [RPG Audio](https://kenney.nl/assets/rpg-audio)
 autorstwa Kenneya Vleugelsa ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)).

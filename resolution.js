@@ -1,5 +1,5 @@
 import {recordRound,scoreContracts} from './contracts.js'
-import {foodCost,boostPower,guard,sabotage,steal,planStats,tasks,amounts,label,rules} from './rules.js'
+import {foodCarryLimit,foodCost,boostPower,guard,sabotage,steal,planStats,tasks,amounts,label,rules} from './rules.js'
 
 export function resolve(g) {
   const lines=[],plans=[], attacks=[], guards=[], results=[], thefts=[]
@@ -99,17 +99,15 @@ export function resolve(g) {
     if (night) lines.push(p.name+' · Noc złodziei · +1 złota z banku')
     if (bonus) lines.push(p.name+' · Szczurzy Król · +1 złota z banku')
   }
-  if (g.secretGoals) {
-    for (const p of g.players) recordRound(p,players[p.id].army,events)
-    if (g.round===rules.rounds) {
-      scoreContracts(g.players)
-      for (const p of g.players) players[p.id].contract={id:p.contract.id,bonus:p.contract.bonus}
-    }
+  for (const p of g.players) recordRound(p,players[p.id].army,events)
+  if (g.round===rules.rounds) {
+    scoreContracts(g.players)
+    for (const p of g.players) players[p.id].contract={id:p.contract.id,bonus:p.contract.bonus}
   }
   for (const p of g.players) {
     delete p.protect
     p.stock[0]+=gains[p.id]
-    const foodCap=g.eventKey==='famine'?0:rules.foodCap+(p.leader==='cook'?1:0)
+    const foodCap=foodCarryLimit(g,p)
     players[p.id].foodCap=foodCap
     players[p.id].discard=Math.max(0,p.stock[1]-foodCap)
     p.stock[1]=Math.min(p.stock[1],foodCap)

@@ -2,7 +2,7 @@ import {playPurchase} from './audio.js'
 import {summary,report,replay} from './replay.js'
 import {planning,guide} from './intrigue.js'
 import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
-import {renderTrade,preview} from './trade.js'
+import {renderTrade,preview,updateBidActions} from './trade.js'
 import {chooseLeader,renderMarket} from './market.js'
 import {units,resources,rules} from './rules.js'
 
@@ -78,7 +78,7 @@ main.onclick=e=>{
   const control=e.target.closest('[data-play]')
   if (control) return move(control.dataset.play)
   if (e.target.closest('#help')) {
-    $('#help-title').textContent=g.offer?.stage||g.phase
+    $('#help-title').textContent=g.phase
     $('#cheat div').innerHTML=guide(g)
     $('#cheat').showModal()
     return
@@ -127,6 +127,10 @@ main.onclick=e=>{
   }
 }
 function updateTrade() {
+  for (const row of main.querySelectorAll('[data-bid]')) {
+    const fields=document.getElementById(row.dataset.bid)
+    updateBidActions(fields.querySelectorAll('input'),...row.querySelectorAll('button'))
+  }
   const panel=$('#preview')
   if (panel) panel.innerHTML=preview(p,pack('give'),pack('want'))
   for (const input of main.querySelectorAll('.counter input')) {
@@ -194,7 +198,11 @@ async function refresh(data={kind:'state'}) {
     if (state.game) offset=state.game.now-Date.now()
     if (signature===previous) return
     const same=g && state.game && g.turn===state.game.turn && g.me===state.game.me && room.match===state.match
-    const draft=same?[...main.querySelectorAll('fieldset input')].map(i=>[i.id,i.value,i.checked]):[]
+    const editing=same && g.phase==='Handel'
+    const focus=editing && document.activeElement?.id
+    const draft=editing?[...main.querySelectorAll('fieldset input')]
+      .filter(i=>data.cmd?.kind!=='sell' || !i.closest('#give,#want'))
+      .map(i=>[i.id,i.value,i.checked]):[]
     const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
     previous=signature
     if (!same) {
@@ -220,10 +228,12 @@ async function refresh(data={kind:'state'}) {
     main.innerHTML=g?play():renderLobby(room,session.code,btn)
     for (const [id,value,checked] of draft) {
       const input=document.getElementById(id)
-      if (input) Object.assign(input,{value,checked})
+      if (input?.type==='checkbox') input.checked=checked
+      if (input?.type==='number') input.value=value
     }
     for (const id of open) if (id && document.getElementById(id)) document.getElementById(id).open=true
     if (g?.phase==='Handel') updateTrade()
+    if (focus) document.getElementById(focus)?.focus({preventScroll:true})
     if (!same) window.scrollTo(0,0)
     clock()
   } catch(e) {
@@ -252,15 +262,17 @@ async function refresh(data={kind:'state'}) {
 function clock() {
   if (!$('#clock')) return
   const left=t=>Math.max(0,Math.ceil((t-Date.now()-offset)/1000))+' s'
-  $('#clock').textContent=(g.phase==='Rozliczenie'?'Następna runda za maks. ':'')+left(g.until)+(g.idleUntil?' · Koniec handlu po bezczynności za '+left(g.idleUntil):'')
+  for (const timer of main.querySelectorAll('[data-until]')) timer.textContent=left(+timer.dataset.until)
+  $('#clock').textContent=g.offers?.length?'Czas przy ofertach':
+    (g.phase==='Rozliczenie'?'Następna runda za maks. ':'')+left(g.until)
 }
 function isMarket() {
   return g?.phase==='Taktyka' || g?.phase==='Rekrutacja'
 }
-function submitTrade(kind) {
-  const invalid=main.querySelector('.counter input:invalid')
+function submitTrade(kind,offer,key) {
+  const invalid=main.querySelector(kind==='sell'?'#give input:invalid,#want input:invalid':'#'+key+' input:invalid')
   if (invalid) return invalid.reportValidity()
-  send(kind==='sell'?{kind,give:pack('give'),want:pack('want')}:{kind,pay:pack('pay')})
+  send(kind==='sell'?{kind,give:pack('give'),want:pack('want')}:{kind,offer,pay:pack(key)})
 }
 function pack(key) {
   const n=id=>+$('#'+key+'-'+id).value

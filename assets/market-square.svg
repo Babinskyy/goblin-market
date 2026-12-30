@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1672" height="941" viewBox="0 0 1672 941" shape-rendering="crispEdges">
+  <defs>
+    <g id="window">
+      <path fill="#623036" d="M0 0h6v8H0z"/>
+      <path fill="#ec7516" d="M1 1h4v6H1z"/>
+      <path fill="#ffb628" d="M1 4h3v3H1z"/>
+      <path fill="#170f20" d="M2 0h1v8H2zM0 3h6v1H0z"/>
+    </g>
+    <g id="house">
+      <path fill="#090816" d="M0 42V14h3v-3h3V8h3V5h3V2h3V0h4v3h3v3h3V2h5v10h2v3h3v27z"/>
+      <path fill="#222039" d="M4 40V15h3v-3h3V9h3V6h5v3h3v3h3v3h2v25z"/>
+      <path fill="#141127" d="M6 17h3v22H6zM22 14h2v26h-2zM4 23h22v3H4zM12 30h7v10h-7z"/>
+      <use xlink:href="#window" x="12" y="12"/>
+    </g>
+    <pattern id="boards" width="68" height="5" patternUnits="userSpaceOnUse">
+      <path fill="#512331" d="M0 0h68v5H0z"/>
+      <path fill="#9c4932" d="M0 0h20v4H0zM21 0h47v4H21z"/>
+      <path fill="#cb7040" d="M0 0h19v1H0zM22 0h31v1H22zM57 0h11v1H57z"/>
+      <path fill="#733132" d="M3 2h11v1H3zM31 3h16v1H31zM53 2h8v1h-8z"/>
+    </pattern>
+  </defs>
+  <g transform="scale(5)">
+    <!-- Follow the inside edges of the posts and fire baskets. -->
+    <path fill="#0b0916" d="M20 45h134v-1h3v1h138v-1h3v1h9v-1h3v1h6v12h3v25h-1v16h-3v22h1v8H20v-8h1v-5h3V98h-4V83h-2V56h2z"/>
+    <path fill="#1e1e38" d="M20 48h18v-3h25v3h37v-3h64v3h44v-3h36v2h70v42H20z"/>
+    <path fill="#573047" d="M20 66h11v-4h14v-3h18v5h56v6h83v-7h47v-5h42v6h24v27H20z"/>
+    <use xlink:href="#house" x="54" y="47"/>
+    <use xlink:href="#house" x="79" y="52"/>
+    <use xlink:href="#house" x="109" y="46"/>
+    <use xlink:href="#house" x="143" y="54"/>
+    <use xlink:href="#house" x="179" y="48"/>
+    <use xlink:href="#house" x="212" y="53"/>
+    <use xlink:href="#house" transform="translate(242 54) scale(1.13 .8)"/>
+    <use xlink:href="#house" transform="translate(314 44) scale(-1 1.1)"/>
+    <path fill="#151125" d="M21 84h293v12h-4v18H25V98h-4z"/>
+    <path fill="#31203a" d="M28 95h24v1H28zM62 88h12v1H62zM256 94h19v1h-19zM286 89h18v1h-18zM279 98h17v2h-17zM288 103h21v1h-21zM258 107h10v1h-10z"/>
+    <path fill="#251a31" d="M23 91h27v1H23zM51 101h14v1H51zM75 95h15v1H75zM280 92h9v1h-9zM295 94h17v1h-17zM301 100h12v1h-12zM275 105h18v1h-18zM303 108h9v1h-9z"/>
+    <!-- Raised platform, braces and steps -->
+    <g transform="translate(24 84)">
+      <path fill="#080611" d="M0 0h33v5h-2v22h-5V12h-3v3h-3v3h-3v3h-4v-3h-3v-3H7v12H2V5H0z"/>
+      <path fill="#693137" d="M3 4h3v22H3zM27 5h3v21h-3zM6 7h3v3h3v3h3v3h-3v-2H9v-3H6zM26 7v4h-3v3h-3v3h-3v3h-3v-4h3v-3h3v-3h3V7z"/>
+      <path fill="#0b0813" d="M32 4h8v4h4v4h3v4h3v5H39v-4h-3v-4h-3V9h-1zM20 0v-5h1v-1h8v1h1v5z"/>
+      <path fill="#7e3d31" d="M21 0v-5h8v5h-2v-3h-1v3h-3v-2h-1v2z"/>
+      <path fill="#e09956" d="M21 -5h8v1h-8z"/>
+      <path fill="#a24c33" d="M1 1h31v3H1zM4 6h1v17H4zM28 6h1v16h-1zM32 5h7v2h-7zM35 9h8v2h-8zM38 13h8v2h-8zM41 17h8v2h-8z"/>
+      <path fill="#e38a4f" d="M1 1h18v1H1zM21 1h10v1H21z"/>
+    </g>
+    <!-- Hood, eyes, leather apron, belt and boots -->
+    <g transform="translate(28 59)">
+      <path fill="#090611" d="M1 25v-3h1v-5H1v-2H0v-5h2V8h2V4h1V2h2V0h5v2h1v2h1v5h2v3h2v4h-4v6h2v3H9v-5H7v5z"/>
+      <path fill="#951d32" d="M5 8V4h1V3h2V1h3v2h1v1H9v1H7v3zM5 9h2v1h5V9h2v2h-2v1H9v-1H5z"/>
+      <path fill="#e44838" d="M6 5h1V3h2V2h2v1H9v1H8v1H7v2H6z"/>
+      <path fill="#ffbd36" d="M8 6h2v1H8zM11 6h2v1h-2z"/>
+      <path fill="#a86a54" d="M1 14v-3h1v-1h2v3H3v2H2v-1zM14 13h3v2h-3z"/>
+      <path fill="#432338" d="M5 12h3v1h4v2H5zM4 17h8v4h-2v-2H7v2H4zM3 22h3v1H3zM11 22h2v1h-2z"/>
+      <path fill="#e79942" d="M8 15h2v2H8z"/>
+      <!-- Axe -->
+      <path fill="#0b0714" d="M17 3h3v2h3V4h2v2h1v5h-1v2h-2v-2h-3v8h-3z"/>
+      <path fill="#be7445" d="M18 4h1v14h-1z"/>
+      <path fill="#947690" d="M19 6h5v4h-5z"/>
+      <path fill="#ffdfb6" d="M23 5h1v2h1v3h-1v1h-1zM20 6h2v1h-2z"/>
+      <path fill="#d78a56" d="M16 13h3v2h-3z"/>
+    </g>
+    <path fill="url(#boards)" d="M24 111h291v9h1v8H21v-13h3z"/>
+    <path fill="#451923" d="M24 110h291v2H24z"/>
+  </g>
+</svg>

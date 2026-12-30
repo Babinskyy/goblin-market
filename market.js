@@ -1,5 +1,5 @@
 import {contracts} from './contracts.js'
-import {leaders,recruitPrice,income,amounts, jobs, label, resources, rules, units} from './rules.js'
+import {foodCarryLimit,leaders,recruitPrice,income,amounts, jobs, label, resources, rules, units} from './rules.js'
 
 export function art(type) {
   return `<img class="art ${type}" src="/${type}.png" alt="">`
@@ -14,11 +14,13 @@ function queue(g,room) {
   const shared=['Taktyka','Planowanie','Rozliczenie'].includes(g.phase)
   const parallel=!room.local && g.phase!=='Rozliczenie' && shared
   const tactics=g.phase==='Taktyka'
-  return `<aside class="queue"><h2>${parallel?(tactics?'Tajne taktyki':'Tajne plany'):'Kolejność'}</h2>${ids.map(id=>{
+  return `<aside class="queue"><h2>${parallel?(tactics?'Tajne taktyki':'Tajne plany'):g.phase==='Handel'&&!room.local?'Gracze':'Kolejność'}</h2>${ids.map(id=>{
     const v=g.players[id]
-    const current=shared?(room.local?g.actor===id:!v.ready):g.phase!=='Koniec' && (g.offer?g.offer.pending.includes(id):g.actor===id)
+    const trading=g.phase==='Handel'
+    const current=trading?(room.local?g.me===id:!v.ready):
+      shared?(room.local?g.actor===id:!v.ready):g.phase!=='Koniec' && g.actor===id
     const status=shared?(v.ready?'Gotowy':current?(parallel?(tactics?'Wybiera':'Planuje'):'W toku'):'Czeka'):g.phase==='Koniec'?'Koniec':g.phase==='Handel'?
-      [g.offer?.seller===id?'Sprzedaje':current?'Ruch':g.offer?.bids[id]?'Kupuje':'Czeka',v.ready?'Gotowy':''].filter(Boolean).join(' · '):
+      [g.offers.some(o=>o.seller===id)?'Sprzedaje':g.offers.some(o=>o.bids[id])?'Kupuje':current?'Handluje':'',v.ready?'Gotowy':''].filter(Boolean).join(' · '):
       current?'Teraz':v.passed?'Koniec zakupów':jobs[v.job]?.[0] || 'Czeka'
     return `<details id="camp${id}" class="${current?'current':''}">
       <summary><span class="owner">${v.name}${!room.local&&g.me===id?' (Ty)':''}</span>
@@ -109,15 +111,27 @@ function playerInfo(g,room,hidden) {
       <summary>Tajny cel · ${p.name}</summary>${goal}</details>`:goal}
   </div>`
 }
+function roundEvent(g) {
+  if (!g.event) return ''
+  const [name,...effect]=g.event.split(' · ')
+  return `<div class="round-event">
+    <div class="event-label">Unikalne wydarzenie rundy</div>
+    <h2>${name}</h2>
+    ${effect.join(' · ')}${g.tradeBonusPaid?' Premia została już wypłacona.':''}
+  </div>`
+}
 export function renderBoard(g,room,turn,hint,content,showSites=true,beforeSites='',hidden=false) {
   const p=g.players[g.me]
   return `<div class="market">
-    <div class="hud"><b>Runda ${g.round}/${rules.rounds}</b><h1>${g.phase} <button type="button" id="help" aria-label="Ściąga na tę fazę" title="Co teraz zrobić?">?</button></h1>${stock(p.stock)}</div>
+    <div class="hud"><b>Runda ${g.round}/${rules.rounds}</b><h1>${g.phase} <button type="button" id="help" aria-label="Ściąga na tę fazę" title="Co teraz zrobić?">?</button></h1>
+      <div class="reserves">${stock(p.stock)}
+        <small>Złoto i metal możesz oszczędzać. <br>Na kolejną rundę zachowasz maks. ${foodCarryLimit(g,p)} żywności.</small>
+      </div></div>
     <div class="turn-line"><strong>${turn}</strong><span>${hint}</span>
       ${room.local||g.phase==='Koniec'||g.phase==='Rozliczenie'?'':'<b id="clock"></b>'}</div>
     ${playerInfo(g,room,hidden)}
+    ${roundEvent(g)}
     ${beforeSites}
-    <div class="notice">${g.event}${g.tradeBonusPaid?' Premia została już wypłacona.':''}</div>
     ${showSites?`<div class="sites">${g.sites.map(s=>`<article>${siteDetails(s)}</article>`).join('')}</div>`:''}
     <div class="board"><div class="stall">${content}</div>${queue(g,room)}</div>
     <details id="my-camp"><summary>Twój obóz · ${p.name} · ${p.army.length}/${rules.camp}</summary>

@@ -5,16 +5,12 @@ export function guide(g) {
   const hints={
     Taktyka:'Sprawdź trzy cele i wydarzenie. Wybierz dochód. Złoto służy do zakupów, żywność pozwala wysłać gang, a metal otwiera trudne wyprawy i wzmacnia gang. Gra ujawni taktyki i wypłaci dochód po ostatnim wyborze.',
     Rekrutacja:'Kliknij klatkę, żeby sprawdzić siłę, talent i koszt wyżywienia. Na każdego gracza przypada jedna klatka. Każda zawiera inny typ postaci. Możesz kupić jedną postać na rundę. Puste klatki zapełnią się na początku kolejnej rundy. Niewydane złoto zachowujesz, ale rywale mogą je ukraść.',
-    Handel:'Wybierz, co oddajesz i czego oczekujesz. Wystaw ofertę lub pomiń kolejkę. Kliknij „Gotowy”, gdy chcesz zakończyć handel.',
-    Zgłoszenia:'Kupcy mogą przyjąć warunki lub odmówić. Jeden chętny oznacza natychmiastową wymianę. Kilku chętnych rozpoczyna licytację.',
-    Licytacja:'Kupcy mogą zmienić zapłatę. Najpierw zapisz zmianę, potem zatwierdź zapisaną zapłatę. Sprzedający czeka na wszystkie propozycje.',
-    Wybór:'Sprzedający wybiera jednego kupca. Pozostali zachowują swoje zasoby.',
+    Handel:'W pokoju każdy może wystawić jedną ofertę naraz. Wybierz zasoby i jednostki, które oddajesz, oraz zapłatę. Przy cudzej ofercie możesz zaakceptować warunki, odmówić lub wybrać „Handluję” i zaproponować inną zapłatę. Jedna akceptacja po zakończeniu zgłoszeń oznacza wymianę. Przy kilku kupcach następuje licytacja. Zapisz zmiany zapłaty i zatwierdź ją. Sprzedający wybiera kupca lub odmawia, także przy jednej kontrofercie. Kliknij „Gotowy”, gdy kończysz handel.',
     Planowanie:'Wybierz po jednym zadaniu dla każdej postaci lub zostaw ją w obozie za darmo. Sprawdź siłę na kartach i zatwierdź tajny plan. W pokoju po upływie czasu niezatwierdzony gang zostaje w obozie.',
     Rozliczenie:'Przeglądaj ruchy przyciskami „Wstecz” i „Dalej”. „Bilans” pokazuje wynik. Gotowość możesz potwierdzić w każdej chwili. Następna runda zacznie się po potwierdzeniu przez wszystkich lub po upływie czasu.',
     Koniec:'Porównaj prestiż gangów. Remis na szczycie oznacza wspólne zwycięstwo. Gospodarz może rozpocząć rewanż lub wrócić do lobby.'
   }
-  const stage=g.offer?.stage||g.phase
-  return `<p>${hints[stage]}</p>
+  return `<p>${hints[g.phase]}</p>
     <p>★ Wygrywa gang z największym prestiżem po 8 rundach.</p>
     <p>Za 1 metalu dodasz +${boostPower(null,g)} siły na wybranej wyprawie.${g.players[g.me].leader==='scrapper'?' Pierwsze wybrane wzmocnienie w rundzie daje dodatkowo +1 siły.':''} Możesz to zrobić raz na każdej wyprawie, na którą wysyłasz gang. Niektóre wyprawy mają też opłatę za udział.</p>
     <p>Osiągnij wymagane minimum i zdobądź więcej siły niż rywale. Przy remisie liderów nagroda przepada. Metal za udział i wzmocnienia wydajesz także po porażce.</p>

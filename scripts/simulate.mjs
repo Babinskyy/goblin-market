@@ -62,6 +62,7 @@ for (const n of [2,3,4]) {
     while (g.phase!=='Koniec') {
       const p=g.players[g.actor]
       if (g.phase==='Przywódcy') act(g,p.id,{kind:'leader',id:g.pairs[p.id][0]})
+      else if (g.phase==='Kontrakty') act(g,p.id,{kind:'contract',id:g.pairs[p.id][0]})
       else if (g.phase==='Taktyka') act(g,p.id,{kind:'job',id:chooseJob(p)})
       else if (g.phase==='Rekrutacja') {
         const u=shop(g,p)

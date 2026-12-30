@@ -30,8 +30,8 @@ function play(buffer,volume,loop=false) {
 
 async function startMusic() {
   if (theme || !music.checked || document.hidden) return
-  const buffer=await load('market')
-  if (!theme && music.checked && !document.hidden) theme=play(buffer,.32,true)
+  const buffer=await load('goblin-tinker-soldier-spy')
+  if (!theme && music.checked && !document.hidden) theme=play(buffer,.12,true)
 }
 
 function updateAudio() {

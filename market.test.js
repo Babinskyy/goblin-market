@@ -6,7 +6,7 @@ import {baseGame} from './fixtures.js'
 import {game,act,view} from './game.js'
 import {jobs,units,rules} from './rules.js'
 import {art,chooseLeader,renderMarket} from './market.js'
-import {renderTrade,preview} from './trade.js'
+import {renderTrade,preview,updateBidActions} from './trade.js'
 
 function render(g,id=g.actor,selection,local=true) {
   const commands=[]
@@ -34,6 +34,12 @@ test('one cage per player, income choices and inspection before payout',()=>{
   assert.doesNotMatch(other.html,/tactics active/)
   assert.match(other.html,/Twoja taktyka · Handel z karawaną/)
   assert.match(other.html,/id="clock"/)
+})
+test('round event highlights the name and effect before tactic selection',()=>{
+  const g=baseGame(['A','B'])
+  assert.doesNotMatch(render(g).html,/class="round-event"/)
+  g.event='Wielka gonitwa · Oskubanie poborcy daje +2 prestiżu (wliczono)'
+  assert.match(render(g).html,/Unikalne wydarzenie rundy.*<h2>Wielka gonitwa<\/h2>\s+Oskubanie poborcy daje \+2 prestiżu \(wliczono\).*class="tactics active"/s)
 })
 test('online tactics are available to everyone until they choose',()=>{
   const g=baseGame(['A','B'])
@@ -126,21 +132,48 @@ function startTrade() {
   for (const id of g.order) act(g,id,{kind:'pass'})
   return g
 }
-test('trade editor, waiting player and unit requests',()=>{
+test('parallel trade editors and unit requests',()=>{
   const g=startTrade(), [a,b,c]=g.order
   const {html,actions}=tradeView(g,a)
   assert.equal(actions['Wystaw ofertę'](),'sell')
   for (const type of Object.keys(units)) assert.ok(html.includes('id="want-'+type+'"'))
   const waiting=tradeView(g,b,false)
   assert.match(waiting.html,/id="clock"/)
-  assert.deepEqual(Object.values(waiting.actions),[{kind:'ready'}])
+  assert.equal(waiting.actions['Wystaw ofertę'](),'sell')
   const give={stock:[1,0,0],ids:[]},want={stock:[0,0,0],ids:['rat']}
   assert.match(preview(g.players[a],give,want),/Szczur bojowy/)
   g.players[b].army.push({type:'rat',id:99})
   act(g,a,{kind:'sell',give,want})
-  assert.match(tradeView(g,b).html,/id="pay-u99"/)
-  assert.equal(tradeView(g,c).actions['Akceptuję wymianę'],undefined)
-  assert.deepEqual(tradeView(g,c).actions['Odmawiam'],{kind:'reject'})
+  assert.match(tradeView(g,b).html,/id="pay1-u99"/)
+  assert.equal(tradeView(g,c).actions['Akceptuję'],undefined)
+  assert.deepEqual(tradeView(g,c).actions['Odmawiam'],{kind:'reject',offer:1})
+})
+test('bid actions follow resource and unit edits, undo and saved values',()=>{
+  const gold={value:'2',defaultValue:'2',validity:{badInput:false}}
+  const unit={type:'checkbox',checked:false,defaultChecked:false}
+  function check(changed) {
+    const button=()=>({classList:{toggle(name,on){this[name]=on}}})
+    const save=button(),confirm=button()
+    updateBidActions([gold,unit],save,confirm)
+    assert.equal(save.disabled,!changed)
+    assert.equal(save.classList.primary,changed)
+    assert.equal(confirm.disabled,changed)
+    assert.equal(confirm.classList.primary,!changed)
+  }
+  check(false)
+  gold.value='3'
+  check(true)
+  unit.checked=true
+  gold.value='2'
+  check(true)
+  unit.checked=false
+  check(false)
+  unit.checked=true
+  gold.value='4'
+  check(true)
+  gold.defaultValue='4'
+  unit.defaultChecked=true
+  check(false)
 })
 test('offer, bidding, reservations and seller choice',()=>{
   const g=startTrade(), [a,b,c]=g.order
@@ -148,20 +181,21 @@ test('offer, bidding, reservations and seller choice',()=>{
   act(g,a,{kind:'sell',give:{stock:[0,1,0],ids:[]},want:pay})
   for (const id of [b,c]) {
     const {html,actions}=tradeView(g,id)
-    assert.match(html,/id="pay-0" type="hidden" value="2"/)
-    act(g,id,{kind:actions['Akceptuję wymianę'](),pay})
+    assert.match(html,/id="pay1-0" type="hidden" value="2"/)
+    act(g,id,{kind:actions['Akceptuję'](),offer:1,pay})
   }
   for (const id of [b,c]) {
     const {html,actions}=tradeView(g,id)
     assert.match(html,/Zarezerwowano/)
-    assert.equal(actions['Zapisz zmianę'](),'bid')
+    assert.match(html,/data-bid="bid1">Zapisz zmiany/)
+    assert.equal(actions['Zapisz zmiany'],undefined)
     act(g,id,actions['Zatwierdź zapisaną zapłatę'])
   }
-  assert.deepEqual(Object.values(tradeView(g,b,false).actions),[{kind:'ready'}])
-  const choices=Object.values(tradeView(g,a).actions)
+  assert.equal(tradeView(g,b,false).actions['Wystaw ofertę'](),'sell')
+  const choices=Object.values(tradeView(g,a).actions).filter(cmd=>cmd.kind==='choose')
   assert.deepEqual(choices.map(cmd=>cmd.id).sort(),[b,c].sort())
   act(g,a,choices[0])
-  assert.equal(g.offer,null)
+  assert.deepEqual(g.offers,[])
 })
 
 test('contextual help, private handoff, plan costs and shared final ranking',()=>{
@@ -248,4 +282,25 @@ test('leader cards are hidden at handoff and replaced by one locked portrait',()
   const waiting=chooseLeader(view(g,me),{local:false},btn,false)
   assert.equal(waiting.match(/class="chief"/g).length,1)
   assert.equal(actions.length,0)
+})
+
+test('all unit types in parallel editors, previews and independent counteroffers',()=>{
+  const g=startTrade(), [a,b,c]=g.order
+  const types=Object.keys(units)
+  const give={stock:[1,0,0],ids:[]},want={stock:[0,0,0],ids:['rat','rat']}
+  for (const id of [a,b]) act(g,id,{kind:'sell',give,want})
+  for (const type of types) {
+    const player=g.players[c]
+    player.army=[{type,id:90},{type,id:91}]
+    const {html}=tradeView(g,c,false)
+    const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])
+    assert.equal(new Set(ids).size,ids.length)
+    for (const key of ['give','counter1','counter2']) {
+      for (const u of player.army) assert.ok(ids.includes(key+'-u'+u.id))
+    }
+    for (const t of types) assert.ok(ids.includes('want-'+t))
+    if (type==='rat') assert.equal((html.match(/id="pay[12]-u9[01]"[^>]*checked/g)||[]).length,4)
+    const shown=preview(player,{...give,ids:[90,91]},{...want,ids:[type,type]})
+    assert.equal(shown.split(units[type].name).length,5)
+  }
 })

@@ -5,7 +5,7 @@ import {frame,replay,summary} from './replay.js'
 
 function fixture() {
   const players=['A','B','C'].map((name,id)=>({
-    name,id,stock:[0,6,2],prestige:1,army:[],plan:{}
+    name,id,contract:{id:['watch','saboteur','thief'][id],progress:0},stock:[0,6,2],prestige:1,army:[],plan:{}
   }))
   const add=(player,type,key)=>{
     const p=players[player], id=player*10+p.army.length+1

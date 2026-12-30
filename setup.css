@@ -21,6 +21,10 @@ body.setting-up {
 .setup [hidden] {display:none}
 .setup label {margin:0}
 .setup-options {display:flex;gap:6px}
+.other-modes {margin:18px auto;width:fit-content;color:#dfbcc0;font-size:14px}
+.other-modes summary {padding:10px}
+.other-modes summary:hover {color:var(--gold)}
+.other-modes .setup-options {min-width:200px}
 .setup-options label {position:relative;cursor:pointer;flex:1}
 .setup-options input {position:absolute;opacity:0;width:1px;height:1px}
 .setup-options span {
@@ -41,7 +45,7 @@ body.setting-up {
 .count {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .count span {width:clamp(40px,10vw,56px);font-size:19px}
 #names,.setup ol {display:grid;gap:8px;padding:0;margin:18px 0}
-#names label:not([hidden]),.setup li {display:flex;align-items:center;gap:12px;text-align:left}
+#names label:not([hidden]) {display:flex;align-items:center;gap:12px;text-align:left}
 .setup .avatar {
   flex:none;width:52px;aspect-ratio:1;border:2px solid var(--edge);
   background:#2b0527 url('/avatars.png') left top / 200% 200% no-repeat
@@ -49,8 +53,6 @@ body.setting-up {
 .setup .avatar-2 {background-position:right top}
 .setup .avatar-3 {background-position:left bottom}
 .setup .avatar-4 {background-position:right bottom}
-.setup .secret-goals:not([hidden]) {display:flex;align-items:center;gap:12px;margin-bottom:16px;text-align:left;cursor:pointer;font-size:14px}
-.secret-goals input {width:20px;height:20px;accent-color:#e59c5b;flex:none}
 .setup input:not([type=radio],[type=checkbox]) {
   display:block;min-width:0;width:100%;margin:0;border-radius:0;padding:10px 12px;
   background:#120b19;border:2px solid #65405b;box-shadow:inset 0 3px #08040d;font-size:16px
@@ -62,18 +64,14 @@ body.setting-up {
 .setup button {width:100%;min-height:52px;padding:10px}
 .setup button.primary:hover {background:#ffcf47}
 .room-code {font:bold 36px monospace;color:var(--gold);letter-spacing:.18em;user-select:all}
-.setup li {min-height:56px;padding:4px 10px;background:#140c1a;border:1px solid #58364a}
+.setup li {display:grid;place-items:center;text-align:center;min-height:56px;padding:4px 10px;background:#140c1a;border:1px solid #58364a}
 .setup li b {overflow-wrap:anywhere}
-.setup li small {display:block;font-weight:400}
-.setup li span {margin-left:auto;color:#cfabb5}
-.setup li .ready {color:#badd60}
-.setup li.vacant {border-style:dashed;background:none;justify-content:center;color:#b596a1}
+.setup li.vacant {border-style:dashed;background:none;color:#b596a1}
 .setup .actions {display:flex;gap:10px}
 @media(max-width:520px) {
   .setup {--display:bold 14px 'DejaVu Sans Mono',monospace}
   .modes {font-size:13px;gap:4px}
   .modes span {padding:6px 2px}
   .setup .avatar {width:40px}
-  .setup li {gap:6px}
   .setup .actions {flex-direction:column}
 }

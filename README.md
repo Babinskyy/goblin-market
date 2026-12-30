@@ -40,7 +40,7 @@ W trakcie gry możesz rozwinąć obóz rywala, żeby przeczytać opis jego zdoln
 
 ## Tajne cele osobiste
 
-Przed rozpoczęciem gry lokalnej lub utworzeniem pokoju zaznacz „Tajne cele osobiste”. Po wyborze przywódców każdy wybiera jeden z dwóch kontraktów według tych samych zasad. Karty się nie powtarzają. Cel i postęp znajdziesz obok zdolności przywódcy. Na wspólnym komputerze rozwiń „Tajny cel” podczas swojej tury i zwiń go przed przekazaniem sterowania. Przy zmianie gracza podgląd zamyka się automatycznie. Po odsłonięciu planu cel jest od razu widoczny.
+W każdej partii po wyborze przywódców każdy gracz wybiera jeden z dwóch tajnych kontraktów. Karty się nie powtarzają. Cel i postęp znajdziesz obok zdolności przywódcy. Na wspólnym komputerze rozwiń „Tajny cel” podczas swojej tury i zwiń go przed przekazaniem sterowania. Przy zmianie gracza podgląd zamyka się automatycznie. Po odsłonięciu planu cel jest od razu widoczny.
 
 | Kontrakt | Warunek | Prestiż |
 | --- | --- | --- |
@@ -61,7 +61,7 @@ Przycisk **?** obok nazwy fazy otwiera krótką ściągę. W pokoju zegar biegni
 
 1. **Taktyka.** Zaczynasz z 9 sztukami złota i darmowym goblinem sługą. Ma 1 siły, zużywa 1 żywności na zadanie i nie ma talentu. Zajmuje jedno miejsce w obozie. Możesz nim handlować, ale nie kupisz go na targu. Sprawdź trzy wyprawy oraz wydarzenie rundy. Gwiazdki oznaczają prestiż. W pokoju wszyscy wybierają taktykę równocześnie, a na wspólnym komputerze po kolei. Po wyborze rywale widzą tylko status „Gotowy”. Po 90 sekundach w pokoju gracze bez wyboru otrzymują handel z karawaną. Gdy wszyscy są gotowi, gra ujawnia taktyki i wypłaca dochód.
 2. **Rekrutacja.** Kup jedną postać albo oszczędzaj. Klatek jest tyle, ilu graczy. Na targu każdy typ postaci występuje najwyżej raz. Po zakupie klatka pozostaje pusta do następnej rundy. Pierwszy targ oferuje wojownika i padlinożercę po 8 złota. Przy trzech graczach dochodzi szczur za 7, a przy czterech także hobgoblin za 10. Ceny spadają o 1 złota co rundę. Po trzech rundach niesprzedana postać znika. W obozie mieści się sześć postaci.
-3. **Handel.** Wystaw ofertę, pomiń ruch lub zgłoś gotowość do zakończenia fazy. Do licytacji potrzeba minimum trzech osób. Najpierw zapisz zmienioną propozycję, dopiero potem ją zatwierdź.
+3. **Handel.** W pokoju każdy może równocześnie wystawić własną ofertę i odpowiadać na inne. Każdy ma miejsce na jedną otwartą ofertę. Obiecane zasoby i jednostki są zarezerwowane. „Handluję” pozwala zaproponować inną zapłatę. Po zgłoszeniach jedna akceptacja kończy wymianę, a kontrofertę musi zatwierdzić sprzedający. Przy kilku kupcach następuje licytacja i wybór sprzedającego. Handel kończy się przy pustym stole po gotowości wszystkich albo po 90 sekundach bez ofert. Na wspólnym komputerze gracze nadal przekazują sobie sterowanie bez zegara.
 4. **Planowanie.** Każdej postaci możesz przydzielić jedno zadanie. Postacie w obozie odpoczywają za darmo. Pozostałe zużywają żywność. Trzecia wyprawa kosztuje dodatkowo 1 lub 2 metalu za gang. Na każdej wyprawie można wydać jeszcze 1 metalu za +2 siły, raz na gang. Brudny Złomiarz dostaje dodatkowo +1 siły za pierwsze wybrane wzmocnienie w rundzie. Wszystkie koszty ponosisz również w przypadku porażki. Plany są tajne do ostatniego zatwierdzenia.
 5. **Rozliczenie.** W obu trybach masz 90 sekund na ręczne przeglądanie wyników. W pokoju każdy klika „Gotowy” w swoim tempie, a na wspólnym komputerze wystarczy jedno potwierdzenie. Po upływie czasu lub po potwierdzeniu przez wszystkich rozpoczyna się następna runda. Wyniki można ponownie przejrzeć w raporcie. Warta blokuje jedną próbę kradzieży lub sabotażu. Sabotaż odejmuje 2 siły tam, gdzie rywal ma jej najwięcej (przy remisie od lewej). Decyduje kolejność graczy, następnie postaci w gangu. Talenty mogą zmienić te wartości. Każdy cel nagradza jedyny najsilniejszy gang, jeśli osiągnął minimum. Przy remisie liderów łup przepada. Na końcu złodzieje zabierają po 1 sztuce złota, a szczury po 2, także z nowych łupów. Jeden gang może stracić przez kradzieże najwyżej 2 złota w rundzie. Do następnej rundy przechodzą najwyżej 2 porcje żywności, a u Kła Kucharza 3.
 
@@ -109,7 +109,7 @@ node --test --test-isolation=none
 node check-http.js
 ```
 
-Druga komenda wymaga działającego serwera na domyślnym porcie. Tworzy po sześć tymczasowych partii z kontraktami i bez nich i sprawdza ich zakończenie oraz ponowienie akcji. Parametry rozgrywki i katalog postaci znajdziesz w `rules.js`, rozliczenie w `resolution.js`, a przebieg partii w `game.js`.
+Druga komenda wymaga działającego serwera na domyślnym porcie. Tworzy sześć tymczasowych partii i sprawdza ich zakończenie oraz ponowienie akcji. Parametry rozgrywki i katalog postaci znajdziesz w `rules.js`, rozliczenie w `resolution.js`, a przebieg partii w `game.js`.
 
 Polecenie `node scripts/simulate.mjs 500` rozgrywa po 500 partii dla 2, 3 i 4 graczy bez handlu między gangami. Po pierwszym zakupie gracze wybierają najtańszą postać, najdroższą dostępną za posiadane złoto albo do końca szóstej rundy oszczędzają na postacie o cenie bazowej od 12 złota, korzystając także z przecen. Kolumna `second` pokazuje średnią rundę drugiego zakupu, przyjmując 9 w razie braku zakupu. Symulacja losuje plany i wybiera wysoko oceniane wyprawy, nie przewiduje ruchów przeciwników.
 

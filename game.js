@@ -1,6 +1,6 @@
 import {contracts,recordCamp} from './contracts.js'
 import {randomInt} from 'node:crypto'
-import {leaders,recruitPrice,income,jobs, units, trips, rules, label, tasks, planStats, amounts} from './rules.js'
+import {available,leaders,recruitPrice,income,jobs, units, trips, rules, label, tasks, planStats, amounts} from './rules.js'
 import {drawEvent} from './round-events.js'
 import {resolve} from './resolution.js'
 
@@ -67,9 +67,9 @@ function round(g) {
   refreshMarket(g)
   phase(g,'Taktyka')
 }
-export function game(names,now=Date.now(),secretGoals=false) {
+export function game(names,now=Date.now()) {
   check(names.length>=2 && names.length<=4)
-  const g={secretGoals,round:0,now,turn:0,serial:0,history:[],reports:[],market:names.map(()=>null),deck:openingDeck(names.length),
+  const g={round:0,now,turn:0,serial:0,history:[],reports:[],market:names.map(()=>null),deck:openingDeck(names.length),
     order:shuffle(names.keys()),players:[]}
   g.players=names.map((name,id)=>({name,id,prestige:0,stock:[rules.startGold,0,0],army:[{id:++g.serial,type:'servant'}]}))
   const pool=shuffle(Object.keys(leaders))
@@ -96,11 +96,11 @@ function recruitment(g,p,a) {
   p.passed=true
   if (next(g)===g.order[0]) {
     phase(g,'Handel')
-    g.seen=[]
+    g.offers=[]
+    g.offerNumber=0
   } else turn(g,next(g))
 }
 
-// Only one offer can be open. No other spending is possible until it closes.
 function bundle(data,p) {
   const {stock,ids}=data
   check(Array.isArray(stock) && stock.length===3 && stock.every(n=>Number.isSafeInteger(n)&&n>=0),
@@ -116,38 +116,34 @@ function bundle(data,p) {
     'Sprawdź wybrane jednostki')
   return {stock,ids}
 }
-function payment(g,p,data,initial) {
-  const o=g.offer, seller=g.players[o.seller]
-  const b=bundle(data,p)
-  if (initial) {
+function payment(g,o,p,data,exact) {
+  const free=available(g,p,o)
+  const b=bundle(data,free)
+  if (exact) {
     const types=b.ids.map(id=>p.army.find(u=>u.id===id).type)
     check(b.stock.every((n,i)=>n===o.want.stock[i]) &&
       types.sort().join() === [...o.want.ids].sort().join(),'Zapłata nie odpowiada ofercie')
   }
   const diff=b.ids.length-o.give.ids.length
-  check(p.army.length-diff<=rules.camp && seller.army.length+diff<=rules.camp,
+  check(-diff<=free.space && diff<=available(g,g.players[o.seller],o).space,
     'Po wymianie zabraknie miejsca w obozie')
   return b
 }
-function idle(g) {
-  g.idleUntil=!g.offer && g.order.some(id=>g.players[id].ready) ? g.now+rules.idle*1000 : null
-  g.seen=[]
-}
-function advanceTrade(g,skip) {
+function advanceTrade(g,skip=false) {
+  if (g.offers.length) return
   const waiting=g.order.filter(id=>!g.players[id].ready)
-  if (!waiting.length || (g.idleUntil && g.now>=g.idleUntil && waiting.every(id=>g.seen.includes(id)))) {
-    g.idleUntil=null
+  if (!waiting.length) {
     for (const p of g.players) p.ready=false
     phase(g,'Planowanie')
     return
   }
   if (skip || !waiting.includes(g.actor)) {
-    do turn(g,next(g))
+    do g.actor=next(g)
     while (!waiting.includes(g.actor))
   }
 }
-function close(g,buyer) {
-  const o=g.offer, s=g.players[o.seller]
+function close(g,o,buyer) {
+  const s=g.players[o.seller]
   if (buyer!==undefined) {
     const b=g.players[buyer], pay=o.bids[buyer]
     const sold=s.army.filter(u=>o.give.ids.includes(u.id))
@@ -174,60 +170,59 @@ function close(g,buyer) {
     recordCamp(s,b)
     recordCamp(b,s)
   } else log(g,'Oferta gracza '+s.name+' wygasła')
-  g.offer=null
-  idle(g)
-  advanceTrade(g,true)
+  g.offers.splice(g.offers.indexOf(o),1)
+  if (!g.offers.length) {
+    g.until=g.now+rules.idle*1000
+    advanceTrade(g,true)
+  }
 }
-function stage(g) {
-  const o=g.offer, buyers=Object.keys(o.bids).map(Number)
-  if (o.stage==='Wybór') return close(g)
-  if (buyers.length<=1) return close(g,buyers[0])
-  o.stage=o.stage==='Zgłoszenia'?'Licytacja':'Wybór'
+function stage(g,o) {
+  const buyers=Object.keys(o.bids).map(Number)
+  if (o.stage==='Wybór' || !buyers.length) return close(g,o)
+  if (buyers.length===1 && !o.counter) return close(g,o,buyers[0])
+  o.stage=o.stage==='Zgłoszenia' && buyers.length>1?'Licytacja':'Wybór'
   o.pending=o.stage==='Wybór'?[o.seller]:buyers
-  turn(g,o.seller,rules.offer)
+  o.until=g.now+rules.offer*1000
 }
 function trade(g,p,a) {
-  const o=g.offer, id=p.id
+  const id=p.id
   if (a.kind==='ready') {
     p.ready=!p.ready
-    if (!o) {
-      if (!g.idleUntil || !g.order.some(i=>g.players[i].ready)) idle(g)
-      advanceTrade(g,false)
-    }
-    return
+    return advanceTrade(g)
   }
-  if (!o) {
-    check(id===g.actor)
-    if (a.kind==='skip') {
-      if (!g.seen.includes(id)) g.seen.push(id)
-      advanceTrade(g,true)
-      return
-    }
-    check(a.kind==='sell')
-    g.offer={seller:id,give:bundle(a.give,p),want:bundle(a.want),bids:{},
-      stage:'Zgłoszenia', pending:g.order.filter(i=>i!==id)}
+  if (a.kind==='skip') {
+    check(!g.offers.length && id===g.actor)
+    return advanceTrade(g,true)
+  }
+  if (a.kind==='sell') {
+    check(!g.offers.some(o=>o.seller===id),'Masz już otwartą ofertę')
+    const give=bundle(a.give,available(g,p)),want=bundle(a.want)
+    g.offers.push({id:++g.offerNumber,seller:id,give,want,bids:{},until:g.now+rules.offer*1000,
+      stage:'Zgłoszenia',pending:g.order.filter(i=>i!==id)})
+    p.ready=false
     log(g,p.name+' wystawia ofertę')
-    idle(g)
-    turn(g,id,rules.offer)
     return
   }
-  check(o.pending.includes(id),'Odpowiedź jest już zamknięta')
+  const o=g.offers.find(v=>v.id===a.offer)
+  check(o && o.pending.includes(id),'Odpowiedź jest już zamknięta')
   if (o.stage==='Wybór') {
+    if (a.kind==='reject') return close(g,o)
     check(a.kind==='choose' && Number.isInteger(a.id) && Object.hasOwn(o.bids,a.id))
-    return close(g,a.id)
+    return close(g,o,a.id)
   }
   if (o.stage==='Zgłoszenia') {
-    check(['accept','reject'].includes(a.kind))
-    if (a.kind==='accept') o.bids[id]=payment(g,p,a.pay,true)
+    check(['accept','reject','counter'].includes(a.kind))
+    if (a.kind!=='reject') o.bids[id]=payment(g,o,p,a.pay,a.kind==='accept')
+    if (a.kind==='counter') o.counter=true
   } else {
     if (a.kind==='bid') {
-      o.bids[id]=payment(g,p,a.pay,false)
+      o.bids[id]=payment(g,o,p,a.pay,false)
       return
     }
     check(a.kind==='confirm')
   }
   o.pending=o.pending.filter(i=>i!==id)
-  if (!o.pending.length) stage(g)
+  if (!o.pending.length) stage(g,o)
 }
 
 function lock(g,p,a) {
@@ -279,7 +274,7 @@ export function act(g,id,a) {
     p.ready=true
     g.actor=g.order.find(i=>!g.players[i].ready)
     if (g.actor!==undefined) return
-    if (leader && g.secretGoals) {
+    if (leader) {
       const pool=shuffle(Object.keys(contracts).filter(key=>key!=='merchant' || g.players.length>2))
       g.pairs=g.players.map(player=>{
         player.ready=false
@@ -327,14 +322,13 @@ export function act(g,id,a) {
 export function tick(g,now,online) {
   g.now=now
   if (g.phase==='Koniec') return
-  if (g.offer) {
-    if (now>=g.until) stage(g)
-    return
-  }
   if (g.phase==='Handel') {
-    advanceTrade(g,false)
-    for (let i=0;i<g.order.length && g.phase==='Handel' && !online.includes(g.actor);i++)
-      act(g,g.actor,{kind:'skip'})
+    if (!g.offers.length && now>=g.until) {
+      for (const p of g.players) p.ready=true
+      return advanceTrade(g)
+    }
+    for (const o of [...g.offers]) if (now>=o.until) stage(g,o)
+    return
   }
   if (now>=g.until) {
     if (g.pairs) {
@@ -351,12 +345,11 @@ export function tick(g,now,online) {
       while (g.phase===phase) act(g,g.actor,phase==='Planowanie'?{kind:'lock',orders:[]}:{kind:'next'})
       return
     }
-    const kind={Rekrutacja:'pass',Handel:'ready'}[g.phase]
-    act(g,g.actor,{kind,id:0})
+    act(g,g.actor,{kind:'pass'})
   }
 }
 export function view(g,me,local=false) {
-  const {deck,serial,seen,pairs,players,...publicState}=g
+  const {deck,serial,offerNumber,pairs,players,...publicState}=g
   if (pairs && !players[me].ready) publicState.choices=pairs[me]
   return {...publicState,me,players:players.map(({plan,boosts,protect,...p})=>{
     if (g.phase==='Taktyka' && p.id!==me) delete p.job

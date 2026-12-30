@@ -9,21 +9,21 @@ async function request(data) {
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/audio.js','/contracts.js','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/street-leaders.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
+for (const path of ['/','/audio.js','/contracts.js','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/street-leaders.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-square.svg','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
 for (const id of [...Object.keys(units),'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
   const response=await fetch(url+'/'+id+'.png')
   assert.equal(response.status,200,id)
   assert.equal(response.headers.get('content-type'),'image/png')
 }
-for (const id of ['market',...Object.keys(units).filter(id=>units[id].count)]) {
+for (const id of ['goblin-tinker-soldier-spy',...Object.keys(units).filter(id=>units[id].count)]) {
   const response=await fetch(url+'/audio/'+id+'.mp3')
   assert.equal(response.status,200,id)
   assert.equal(response.headers.get('content-type'),'audio/mpeg')
   assert.ok((await response.arrayBuffer()).byteLength>0)
 }
-for (const secretGoals of [false,true]) for (const local of [true,false]) for (const n of [2,3,4]) {
+for (const local of [true,false]) for (const n of [2,3,4]) {
   const names=['A','B','C','D'].slice(0,n)
-  const host=await request({kind:'create',secretGoals,name:'A',names:local?names:undefined})
+  const host=await request({kind:'create',name:'A',names:local?names:undefined})
   const sessions=[host]
   if (!local) {
     for (const name of names.slice(1)) sessions.push(await request({kind:'join',code:host.code,name}))
@@ -49,6 +49,26 @@ for (const secretGoals of [false,true]) for (const local of [true,false]) for (c
     }
     const me=g.actor
     const session=local?host:sessions[me]
+    if (!local && g.phase==='Handel' && g.round===1 && !g.offers.length && !g.players.some(p=>p.ready)) {
+      const action=(me,cmd)=>request({...sessions[me],kind:'action',match,key:randomUUID(),
+        me,phase:g.phase,turn:g.turn,round:g.round,cmd})
+      const give={stock:[0,1,0],ids:[]},want={stock:[0,0,0],ids:['servant']}
+      await Promise.all(sessions.map((_,id)=>action(id,{kind:'sell',give,want})))
+      const {game:table}=await request({...host,kind:'state'})
+      assert.equal(table.offers.length,n)
+      const replies=table.offers.flatMap(o=>o.pending.map(id=>{
+        const unit=table.players[id].army.find(u=>u.type==='servant')
+        return action(id,id===(o.seller+1)%n?
+          {kind:'accept',offer:o.id,pay:{...want,ids:[unit.id]}}:{kind:'reject',offer:o.id})
+      }))
+      await Promise.all(replies)
+      g=(await request({...host,kind:'state'})).game
+      assert.equal(g.offers.length,0)
+      for (const p of g.players) {
+        const servant=table.players[(p.id+1)%n].army.find(u=>u.type==='servant')
+        assert.ok(p.army.some(u=>u.id===servant.id))
+      }
+    }
     if (g.phase==='Przywódcy' || g.phase==='Kontrakty') {
       const state=await request({...session,kind:'state'})
       assert.equal(state.game.choices.length,2)
@@ -69,8 +89,8 @@ for (const secretGoals of [false,true]) for (const local of [true,false]) for (c
   }
   assert.equal(g.phase,'Koniec')
   assert.equal(g.reports.length,8)
-  assert.ok(g.players.every(p=>!!p.contract===secretGoals))
-  if (secretGoals) assert.equal(new Set(g.players.map(p=>p.contract.id)).size,n)
+  assert.ok(g.players.every(p=>p.contract))
+  assert.equal(new Set(g.players.map(p=>p.contract.id)).size,n)
   assert.ok(g.reports[0].players.every(p=>p.boosts.length===1 && p.metal===1))
-  console.log(local?'local':'room',n,'players',secretGoals?'contracts':'classic',g.round,'rounds')
+  console.log(local?'local':'room',n,'players',g.round,'rounds')
 }

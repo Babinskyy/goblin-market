@@ -90,15 +90,15 @@ test('deck, discount, expiry and rotating initiative',()=>{
 test('auction, invalid updates, declined bidder and actual payment',()=>{
   const g=trade(4), [a,b,c,d]=g.order
   move(g,'sell',sale)
-  for (const id of [b,c]) act(g,id,{kind:'accept',pay:pack(5)})
-  act(g,d,{kind:'reject'})
-  assert.throws(()=>act(g,d,{kind:'bid',pay:pack(7)}))
-  act(g,b,{kind:'bid',pay:pack(6)})
-  assert.throws(()=>act(g,b,{kind:'bid',pay:pack(9)}))
-  assert.deepEqual(g.offer.bids[b],pack(6))
-  act(g,c,{kind:'bid',pay:pack(5,2)})
-  for (const id of [b,c]) act(g,id,{kind:'confirm'})
-  move(g,'choose',{id:c})
+  for (const id of [b,c]) act(g,id,{kind:'accept',offer:g.offers[0].id,pay:pack(5)})
+  act(g,d,{kind:'reject',offer:g.offers[0].id})
+  assert.throws(()=>act(g,d,{kind:'bid',offer:g.offers[0].id,pay:pack(7)}))
+  act(g,b,{kind:'bid',offer:g.offers[0].id,pay:pack(6)})
+  assert.throws(()=>act(g,b,{kind:'bid',offer:g.offers[0].id,pay:pack(9)}))
+  assert.deepEqual(g.offers[0].bids[b],pack(6))
+  act(g,c,{kind:'bid',offer:g.offers[0].id,pay:pack(5,2)})
+  for (const id of [b,c]) act(g,id,{kind:'confirm',offer:g.offers[0].id})
+  move(g,'choose',{id:c,offer:g.offers[0].id})
   assert.deepEqual(g.players[a].stock,[13,4,1])
   assert.deepEqual(g.players[b].stock,[8,3,1])
   assert.deepEqual(g.players[c].stock,[3,2,1])
@@ -111,7 +111,7 @@ test('exchange between full camps preserves IDs',()=>{
   }
   const id=s.army[0].id
   move(g,'sell',{give:pack(0,0,[id]),want:pack(0,0,['orc'])})
-  act(g,b.id,{kind:'accept',pay:pack(0,0,[b.army[2].id])})
+  act(g,b.id,{kind:'accept',offer:g.offers[0].id,pay:pack(0,0,[b.army[2].id])})
   assert.ok(b.army.some(u=>u.id===id))
   assert.equal(b.army.length,rules.camp)
 })
@@ -121,9 +121,9 @@ test('offer pauses idle clock, expiry restarts it',()=>{
   tick(g,89000,g.order)
   move(g,'sell',sale)
   tick(g,91000,g.order)
-  assert.ok(g.offer)
+  assert.equal(g.offers.length,1)
   tick(g,109000,g.order)
-  assert.equal(g.idleUntil,199000)
+  assert.equal(g.until,199000)
   tick(g,199000,g.order)
   assert.equal(g.phase,'Planowanie')
 })
@@ -337,7 +337,7 @@ test('private pairs without replacement, simultaneous picks and timeout',()=>{
   assert.equal(view(g,0).choices,undefined)
   assert.throws(()=>act(g,0,{kind:'leader',id:choices[0][0]}))
   tick(g,g.until,g.order)
-  assert.equal(g.phase,'Taktyka')
+  assert.equal(g.phase,'Kontrakty')
   assert.deepEqual(g.players.map(p=>p.leader),choices.map((pair,i)=>pair[i===0?1:0]))
   assert.ok(g.players.every(p=>!p.ready))
 })
@@ -375,7 +375,7 @@ test('trickster profits only once across both sides of a trade',()=>{
   g.players[b].leader='trickster'
   for (const id of [b,a]) {
     move(g,'sell',sale)
-    act(g,id,{kind:'accept',pay:pack(5)})
+    act(g,id,{kind:'accept',offer:g.offers[0].id,pay:pack(5)})
   }
   assert.equal(g.players[b].stock[0],9)
 })
@@ -530,11 +530,11 @@ test('black market ignores expired offers and pays once alongside trickster',()=
   chooseEvent(g,'blackMarket')
   a.leader='trickster'
   move(g,'sell',sale)
-  act(g,b.id,{kind:'reject'})
+  act(g,b.id,{kind:'reject',offer:g.offers[0].id})
   assert.equal(g.tradeBonusPaid,false)
   for (const p of [a,b]) {
     move(g,'sell',sale)
-    act(g,p.id,{kind:'accept',pay:pack(5)})
+    act(g,p.id,{kind:'accept',offer:g.offers[0].id,pay:pack(5)})
   }
   assert.deepEqual([a.stock[0],b.stock[0]],[10,9])
 })
@@ -557,4 +557,49 @@ test('race rewards the easiest site regardless of position',()=>{
   lock(g,a,'fort')
   lock(g,b)
   assert.equal(a.prestige,5)
+})
+
+test('parallel offers reserve resources and units, expire separately and reject stale responses',()=>{
+  const g=trade(3), [a,b,c]=g.order, turn=g.turn
+  const unit=g.players[c].army[0].id
+  act(g,b,{kind:'sell',...sale})
+  tick(g,g.now+1000,g.order)
+  act(g,a,{kind:'sell',give:pack(1),want:pack(0,0,['servant'])})
+  assert.equal(g.turn,turn)
+  const [first,second]=g.offers
+  act(g,c,{kind:'accept',offer:first.id,pay:pack(5)})
+  assert.throws(()=>act(g,c,{kind:'sell',give:pack(4),want:pack(1)}),/zasobów/)
+  act(g,c,{kind:'accept',offer:second.id,pay:pack(0,0,[unit])})
+  assert.throws(()=>act(g,c,{kind:'sell',give:pack(0,0,[unit]),want:pack(1)}),/jednostki/)
+  tick(g,first.until,g.order)
+  assert.deepEqual(g.offers,[second])
+  assert.throws(()=>act(g,a,{kind:'reject',offer:first.id}),/zamknięta/)
+  tick(g,second.until,g.order)
+  assert.equal(g.players[a].army.at(-1).id,unit)
+  assert.deepEqual(g.players[c].stock,[4,4,1])
+  assert.equal(g.players[c].army.length,0)
+})
+
+test('a different payment always needs the seller to accept, including after timeout',()=>{
+  for (const decision of ['choose','reject','timeout']) {
+    const g=trade(), [a,b]=g.order
+    act(g,a,{kind:'sell',...sale})
+    const [o]=g.offers
+    act(g,b,{kind:'counter',offer:o.id,pay:pack(1)})
+    assert.equal(o.stage,'Wybór')
+    assert.deepEqual(g.players[a].stock,[8,3,1])
+    if (decision==='timeout') tick(g,o.until,g.order)
+    else act(g,a,{kind:decision,offer:o.id,id:b})
+    assert.equal(g.offers.length,0)
+    assert.deepEqual(g.players[a].stock,decision==='choose'?[9,2,1]:[8,3,1])
+  }
+})
+
+test('parallel purchases cannot overbook the last camp slot',()=>{
+  const g=trade(3), [a,b,c]=g.order, buyer=g.players[c]
+  while (buyer.army.length<rules.camp-1) buyer.army.push({id:++g.serial,type:'rat'})
+  for (const id of [a,b]) act(g,id,{kind:'sell',give:pack(0,0,[g.players[id].army[0].id]),want:pack(1)})
+  const accept=offer=>act(g,c,{kind:'accept',offer,pay:pack(1)})
+  accept(1)
+  assert.throws(()=>accept(2),/miejsca/)
 })

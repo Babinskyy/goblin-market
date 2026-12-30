@@ -2,8 +2,9 @@ body.setting-up {
   min-height:100svh;
   background:radial-gradient(ellipse at 50% 15%,#4a2035 0,transparent 65%),#0d0812;
 }
-.setting-up header:has(#leave[hidden]),.setting-up header strong {display:none}
+.setting-up header:has(#leave[hidden]) #status,.setting-up header strong {display:none}
 .setting-up header {justify-content:space-between}
+.setting-up header:has(#leave[hidden]) {justify-content:flex-end}
 .setup {
   width:min(100%,560px);margin:auto;text-align:center;padding-top:clamp(10px,4vh,50px);
   --display:bold 16px 'DejaVu Sans Mono',monospace;

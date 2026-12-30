@@ -1,3 +1,4 @@
+import {playPurchase} from './audio.js'
 import {summary,report,replay} from './replay.js'
 import {planning,guide} from './intrigue.js'
 import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
@@ -181,6 +182,10 @@ async function refresh(data={kind:'state'}) {
   try {
     const state=await request(data)
     if (requestId!==version) return
+    if (data.cmd?.kind==='buy') {
+      const unit=g.market.find(u=>u?.id===data.cmd.id)
+      if (unit) playPurchase(unit.type)
+    }
     const signature=JSON.stringify(state,(key,value)=>key==='now'?undefined:value)
     if (state.game) offset=state.game.now-Date.now()
     if (signature===previous) return

@@ -9,11 +9,17 @@ async function request(data) {
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/contracts.js','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/street-leaders.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
+for (const path of ['/','/audio.js','/contracts.js','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/street-leaders.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
 for (const id of [...Object.keys(units),'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
   const response=await fetch(url+'/'+id+'.png')
   assert.equal(response.status,200,id)
   assert.equal(response.headers.get('content-type'),'image/png')
+}
+for (const id of ['market',...Object.keys(units).filter(id=>units[id].count)]) {
+  const response=await fetch(url+'/audio/'+id+'.mp3')
+  assert.equal(response.status,200,id)
+  assert.equal(response.headers.get('content-type'),'audio/mpeg')
+  assert.ok((await response.arrayBuffer()).byteLength>0)
 }
 for (const secretGoals of [false,true]) for (const local of [true,false]) for (const n of [2,3,4]) {
   const names=['A','B','C','D'].slice(0,n)

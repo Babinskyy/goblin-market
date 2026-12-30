@@ -93,6 +93,9 @@ function api(a) {
     game:room.g && view(room.g,seat(room,index),room.local)}
 }
 const files={
+  '/audio.js':'audio.js',
+  ...Object.fromEntries(['market',...Object.keys(units).filter(id=>units[id].count)]
+    .map(id=>['/audio/'+id+'.mp3','assets/audio/'+id+'.mp3'])),
   '/contracts.js':'contracts.js',
   '/street-leaders.png':'assets/leaders.png',
   '/avatars.png':'assets/avatars.png',
@@ -122,8 +125,8 @@ export const server=createServer(async(req,res)=>{
     } else if (Object.hasOwn(files,req.url)) {
       const file=files[req.url]
       const type=file.split('.').pop()
-      res.setHeader('Content-Type',({js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',svg:'image/svg+xml'})[type])
-      if (type==='png') res.setHeader('Cache-Control','private, max-age=3600')
+      res.setHeader('Content-Type',({mp3:'audio/mpeg',js:'text/javascript',css:'text/css',html:'text/html',png:'image/png',svg:'image/svg+xml'})[type])
+      if (type==='png' || type==='mp3') res.setHeader('Cache-Control','private, max-age=3600')
       res.end(await readFile(new URL(file,import.meta.url)))
     } else res.writeHead(404).end()
   } catch (e) {

@@ -3,7 +3,7 @@ import {foodCost,boostPower,label,units,tasks,planStats,guard,steal,sabotage,rul
 
 export function guide(g) {
   const hints={
-    Taktyka:'Sprawdź trzy cele i wydarzenie. Wybierz dochód. Złoto służy do zakupów, żywność pozwala wysłać gang, a metal otwiera trudne wyprawy i wzmacnia gang. Wypłata nastąpi po ostatnim wyborze.',
+    Taktyka:'Sprawdź trzy cele i wydarzenie. Wybierz dochód. Złoto służy do zakupów, żywność pozwala wysłać gang, a metal otwiera trudne wyprawy i wzmacnia gang. Gra ujawni taktyki i wypłaci dochód po ostatnim wyborze.',
     Rekrutacja:'Kliknij klatkę, żeby sprawdzić siłę, talent i koszt wyżywienia. Na każdego gracza przypada jedna klatka. Każda zawiera inny typ postaci. Możesz kupić jedną postać na rundę. Puste klatki zapełnią się na początku kolejnej rundy. Niewydane złoto zachowujesz, ale rywale mogą je ukraść.',
     Handel:'Wybierz, co oddajesz i czego oczekujesz. Wystaw ofertę lub pomiń kolejkę. Kliknij „Gotowy”, gdy chcesz zakończyć handel.',
     Zgłoszenia:'Kupcy mogą przyjąć warunki lub odmówić. Jeden chętny oznacza natychmiastową wymianę. Kilku chętnych rozpoczyna licytację.',

@@ -11,11 +11,13 @@ export function stock(values,bonus=-1) {
 }
 function queue(g,room) {
   const ids=g.order
-  const parallel=!room.local && g.phase==='Planowanie'
-  return `<aside class="queue"><h2>${parallel?'Tajne plany':'Kolejność'}</h2>${ids.map(id=>{
-    const v=g.players[id], shared=['Planowanie','Rozliczenie'].includes(g.phase)
+  const shared=['Taktyka','Planowanie','Rozliczenie'].includes(g.phase)
+  const parallel=!room.local && g.phase!=='Rozliczenie' && shared
+  const tactics=g.phase==='Taktyka'
+  return `<aside class="queue"><h2>${parallel?(tactics?'Tajne taktyki':'Tajne plany'):'Kolejność'}</h2>${ids.map(id=>{
+    const v=g.players[id]
     const current=shared?(room.local?g.actor===id:!v.ready):g.phase!=='Koniec' && (g.offer?g.offer.pending.includes(id):g.actor===id)
-    const status=shared?(v.ready?'Gotowy':current?(parallel?'Planuje':'W toku'):'Czeka'):g.phase==='Koniec'?'Koniec':g.phase==='Handel'?
+    const status=shared?(v.ready?'Gotowy':current?(parallel?(tactics?'Wybiera':'Planuje'):'W toku'):'Czeka'):g.phase==='Koniec'?'Koniec':g.phase==='Handel'?
       [g.offer?.seller===id?'Sprzedaje':current?'Ruch':g.offer?.bids[id]?'Kupuje':'Czeka',v.ready?'Gotowy':''].filter(Boolean).join(' · '):
       current?'Teraz':v.passed?'Koniec zakupów':jobs[v.job]?.[0] || 'Czeka'
     return `<details id="camp${id}" class="${current?'current':''}">
@@ -54,21 +56,24 @@ function inspection(g,u,btn) {
 function tactics(g,btn) {
   const p=g.players[g.me]
   const titles=['Handel z karawaną','Polowanie','Zbieranie złomu']
-  return `<div class="tactics${g.actor===g.me?' active':''}"><div class="prompt"><h2>${p.job!==null?'Twoja taktyka · '+titles[p.job]:g.actor===g.me?'Wybierz taktykę na tę rundę':'Wybór taktyki'}</h2>
+  return `<div class="tactics${!p.ready?' active':''}"><div class="prompt"><h2>${p.ready?'Twoja taktyka · '+titles[p.job]:'Wybierz taktykę na tę rundę'}</h2>
     <span>${g.round===1?`Na start masz ${rules.startGold} złota i darmowego goblina sługę. `:''}Wypłata po wyborze wszystkich graczy.</span></div>
     <div class="choices">${jobs.map((_,id)=>btn(
       `${art(['gold','food','metal'][id])}<span>${titles[id]}${stock(income(p,id),id)}</span>`,
-      {kind:'job',id},g.actor!==g.me,p.job===id)).join('')}</div></div>`
+      {kind:'job',id},p.ready,p.job===id)).join('')}</div></div>`
 }
 export function renderMarket(g,room,selected,btn) {
   const mine=g.actor===g.me
   const choosing=g.phase==='Taktyka'
+  const turn=choosing && !room.local
+    ? 'Gotowi · '+g.players.filter(p=>p.ready).length+'/'+g.players.length
+    : `${mine?'Twój ruch':'Ruch'} · ${g.players[g.actor].name}`
   const hint=choosing
-    ? mine?'Kliknij jedną z trzech kart, żeby wybrać dochód.':'Trwa wybór taktyki.'
+    ? g.players[g.me].ready?'Czekamy na pozostałe gangi.':'Wybierz kartę. Twój wybór pozostanie tajny do końca fazy.'
     : 'Kup jedną postać albo zachowaj złoto na później.'
   const market=g.market.map(u=>u && {...u,price:recruitPrice(g,g.players[g.me],u)})
   const u=market.find(v=>v && v.id===selected) || market.find(Boolean)
-  return renderBoard(g,room,`${mine?'Twój ruch':'Ruch'} · ${g.players[g.actor].name}`,
+  return renderBoard(g,room,turn,
     hint,
     `<div class="market-rule">Puste klatki zapełnią się w następnej rundzie. Co rundę cena postaci spada o <b>${rules.discount} złota</b>. Po <b>${rules.lifetime} rundach</b> znika z targu.</div>
       <div class="scene" data-phase="${g.phase}" style="--cages:${g.market.length}">${market.map(v=>cage(v,v===u)).join('')}</div>

@@ -24,9 +24,37 @@ function trade(n) {
 const pack=(gold,food=0,ids=[])=>({stock:[gold,food,0],ids})
 const sale={give:pack(0,1),want:pack(5)}
 
+test('tactics are private until the last choice and share one deadline',()=>{
+  const g=setup(3)
+  const [first,second,last]=g.order
+  const {turn,until}=g
+  const history=g.history.length
+  tick(g,until-1000,g.order)
+  act(g,last,{kind:'job',id:2})
+  assert.equal(g.turn,turn)
+  assert.equal(g.until,until)
+  assert.equal(view(g,last).players[last].job,2)
+  const rival=view(g,first)
+  assert.equal(rival.players[last].ready,true)
+  assert.ok(!('job' in rival.players[last]))
+  assert.equal(rival.history.length,history)
+  assert.throws(()=>act(g,last,{kind:'job',id:1}))
+  act(g,first,{kind:'job',id:1})
+  assert.equal(g.actor,second)
+  for (const p of g.players) assert.deepEqual(p.stock,[rules.startGold,0,0])
+  tick(g,until,g.order)
+  assert.equal(g.phase,'Rekrutacja')
+  assert.equal(g.actor,first)
+  assert.equal(g.history.length,history+3)
+  assert.ok(g.players.every(p=>!p.ready))
+  assert.equal(view(g,first).players[last].job,2)
+  assert.deepEqual(g.players[last].stock,[10,1,2])
+  assert.deepEqual(g.players[second].stock,[12,2,0])
+})
+
 test('income, turn rejection, one purchase per round, stale cage ID',()=>{
   const g=setup(4)
-  assert.throws(()=>act(g,g.order[1],{kind:'job',id:0}))
+  act(g,g.order[1],{kind:'job',id:0})
   move(g,'job',{id:1})
   assert.ok(g.players.every(p=>p.stock[0]===rules.startGold))
   runPhase(g,'Taktyka','job',{id:0})

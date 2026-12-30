@@ -35,6 +35,20 @@ test('one cage per player, income choices and inspection before payout',()=>{
   assert.match(other.html,/Twoja taktyka · Handel z karawaną/)
   assert.match(other.html,/id="clock"/)
 })
+test('online tactics are available to everyone until they choose',()=>{
+  const g=baseGame(['A','B'])
+  const [first,last]=g.order
+  const online=id=>render(g,id,undefined,false)
+  assert.equal(online(last).commands.length,3)
+  act(g,last,{kind:'job',id:1})
+  const {html,commands}=online(first)
+  assert.equal(commands.length,3)
+  assert.match(html,/Gotowi · 1\/2/)
+  assert.match(html,/class="condition">Gotowy</)
+  assert.doesNotMatch(html,/class="condition">Polowanie|Twój ruch/)
+  assert.deepEqual(online(last).commands,[])
+})
+
 test('market explains discounts and expiry above the cages and keeps inspection short',()=>{
   const g=baseGame(['A','B'])
   g.market[0].age=1

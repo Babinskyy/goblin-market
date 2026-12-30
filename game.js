@@ -290,6 +290,20 @@ export function act(g,id,a) {
     delete g.pairs
     return round(g)
   }
+  if (g.phase==='Taktyka') {
+    check(a.kind==='job' && !p.ready && Number.isInteger(a.id) && jobs[a.id])
+    p.job=a.id
+    p.ready=true
+    g.actor=g.order.find(i=>!g.players[i].ready)
+    if (g.actor!==undefined) return
+    for (const i of g.order) {
+      const player=g.players[i]
+      log(g,player.name+' — '+jobs[player.job][0])
+      player.stock=add(player.stock,income(player,player.job))
+      player.ready=false
+    }
+    return phase(g,'Rekrutacja')
+  }
   if (g.phase==='Planowanie') {
     if (a.kind!=='convert') return lock(g,p,a)
     check(p.leader==='red' && !p.ready && !p.usedRound && p.stock[0]>=2)
@@ -306,16 +320,6 @@ export function act(g,id,a) {
   }
   check(g.phase!=='Koniec' && (g.actor===id || g.phase==='Handel'),'To nie Twój ruch')
   switch (g.phase) {
-    case 'Taktyka':
-      check(a.kind==='job' && Number.isInteger(a.id) && jobs[a.id])
-      p.job=a.id
-      log(g,p.name+' — '+jobs[p.job][0])
-      if (next(g)!==g.order[0]) return turn(g,next(g))
-      for (const i of g.order) {
-        const player=g.players[i]
-        player.stock=add(player.stock,income(player,player.job))
-      }
-      return phase(g,'Rekrutacja')
     case 'Rekrutacja': return recruitment(g,p,a)
     case 'Handel': return trade(g,p,a)
   }
@@ -338,12 +342,16 @@ export function tick(g,now,online) {
       while (g.pairs===pairs) act(g,g.actor,{kind,id:pairs[g.actor][0]})
       return
     }
+    if (g.phase==='Taktyka') {
+      while (g.phase==='Taktyka') act(g,g.actor,{kind:'job',id:0})
+      return
+    }
     if (['Planowanie','Rozliczenie'].includes(g.phase)) {
       const phase=g.phase
       while (g.phase===phase) act(g,g.actor,phase==='Planowanie'?{kind:'lock',orders:[]}:{kind:'next'})
       return
     }
-    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready'}[g.phase]
+    const kind={Rekrutacja:'pass',Handel:'ready'}[g.phase]
     act(g,g.actor,{kind,id:0})
   }
 }
@@ -351,6 +359,7 @@ export function view(g,me,local=false) {
   const {deck,serial,seen,pairs,players,...publicState}=g
   if (pairs && !players[me].ready) publicState.choices=pairs[me]
   return {...publicState,me,players:players.map(({plan,boosts,protect,...p})=>{
+    if (g.phase==='Taktyka' && p.id!==me) delete p.job
     if (g.phase==='Przywódcy' && p.id!==me) delete p.leader
     if (g.phase!=='Koniec' && (p.id!==me || (local && g.phase==='Rozliczenie'))) delete p.contract
     return p

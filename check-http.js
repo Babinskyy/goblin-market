@@ -28,13 +28,14 @@ for (const secretGoals of [false,true]) for (const local of [true,false]) for (c
   for(let i=0;i<400 && g.phase!=='Koniec';i++) {
     const lock=me=>({kind:'lock',orders:[{id:g.players[me].army[0].id,key:g.sites[0].key}],
       boosts:g.players[me].stock[2]?[g.sites[0].key]:[]})
-    if (!local && g.phase==='Planowanie') {
+    if (!local && ['Taktyka','Planowanie'].includes(g.phase)) {
+      const tactics=g.phase==='Taktyka'
       const results=await Promise.all(sessions.map((session,me)=>request({
         ...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,
-        cmd:lock(me)
+        cmd:tactics?{kind:'job',id:g.round%2?2:0}:lock(me)
       })))
       for (const {game} of results) assert.ok(game.players.every(p=>!('plan' in p) && !('boosts' in p)))
-      const next=g.round===rules.rounds?'Koniec':'Rozliczenie'
+      const next=tactics?'Rekrutacja':g.round===rules.rounds?'Koniec':'Rozliczenie'
       assert.equal(results.filter(r=>r.game.phase===next).length,1)
       g=(await request({...host,kind:'state'})).game
       assert.equal(g.phase,next)

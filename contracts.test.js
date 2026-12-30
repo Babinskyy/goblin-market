@@ -80,11 +80,11 @@ test('handoff conceals goals, final balance reveals and scores them only once',(
   g.phase='Planowanie'
   const [a,b]=g.players
   a.stock[1]=1
-  a.contract.progress=4
+  a.contract.progress=3
   b.prestige=2
   const screen=hidden=>planning(view(g,0,true),{local:true},btn,{order:[]},hidden)
   assert.doesNotMatch(screen(true),/Król złodziei/)
-  assert.match(screen(false),/Król złodziei.*4\/5/)
+  assert.match(screen(false),/Król złodziei.*3\/4/)
   act(g,0,{kind:'lock',orders:[{id:a.army[0].id,key:'steal1'}]})
   act(g,1,{kind:'lock',orders:[]})
   assert.equal(g.phase,'Koniec')
@@ -101,11 +101,11 @@ test('handoff conceals goals, final balance reveals and scores them only once',(
 const player=id=>({id:0,prestige:0,contract:{id,progress:0}})
 test('collector retains the largest simultaneous collection and merchant counts distinct partners',()=>{
   const p=player('collector')
-  p.army=['servant','rat','rat','hob','orc','ogre'].map(type=>({type}))
+  p.army=['servant','rat','rat','hob','orc'].map(type=>({type}))
   recordCamp(p)
   p.army=[]
   recordCamp(p)
-  assert.equal(p.contract.progress,5)
+  assert.equal(p.contract.progress,4)
   const m=player('merchant')
   m.contract.partners=[]
   for (const id of [1,1,2]) recordCamp(m,{id})
@@ -115,25 +115,24 @@ test('collector retains the largest simultaneous collection and merchant counts 
 })
 
 test('only actual losses count, with at most one sabotage per round',()=>{
-  const thief=player('thief'), saboteur=player('saboteur'), watch=player('watch')
+  const thief=player('thief'), saboteur=player('saboteur')
   const hit={kind:'sabotage',actor:0,target:1,loss:1}
   const theft={kind:'theft',actor:0,target:1,amount:2,bonus:1,night:1}
-  recordRound(watch,[],[{...hit,target:0,loss:0},{...theft,target:0,amount:0}])
-  assert.ok(!watch.contract.failed)
-  recordRound(watch,[],[{...hit,target:0}])
-  assert.ok(watch.contract.failed)
   for (const p of [thief,saboteur]) {
     recordRound(p,[],[{...hit,loss:0}])
     recordRound(p,[],[hit,hit,theft])
   }
   assert.equal(thief.contract.progress,2)
   assert.equal(saboteur.contract.progress,1)
+  for (const p of [thief,saboteur]) recordRound(p,[],[hit,theft])
+  scoreContracts([thief,saboteur])
+  assert.deepEqual([thief.prestige,saboteur.prestige],[2,2])
 })
 
 test('expedition contracts distinguish solo, paid and simultaneous wins',()=>{
   const solo=player('lone'), hunter=player('hunter'), conqueror=player('conqueror')
   const easy={kind:'site',winner:0,site:{key:'fort'}}
-  const hard={kind:'site',winner:0,site:{key:'bank',metal:2}}
+  const hard={kind:'site',winner:0,site:{key:'bank',metal:1}}
   for (const p of [solo,hunter,conqueror]) {
     recordRound(p,[{key:'fort'},{key:'bank'},{key:'bank'}],[easy,hard])
     recordRound(p,[{key:'fort'},{key:'bank'}],[{...easy,winner:null},hard])
@@ -142,15 +141,16 @@ test('expedition contracts distinguish solo, paid and simultaneous wins',()=>{
   assert.equal(hunter.contract.progress,2)
   assert.equal(conqueror.contract.progress,2)
   scoreContracts([solo,hunter,conqueror])
-  assert.deepEqual([solo.prestige,hunter.prestige,conqueror.prestige],[0,2,1])
+  assert.deepEqual([solo.prestige,hunter.prestige,conqueror.prestige],[2,2,1])
 })
 
-test('watch requires at least a tie after other bonuses',()=>{
-  for (const prestige of [1,2]) {
-    const watch=player('watch'), thief=player('thief')
-    watch.prestige=prestige
-    thief.contract.progress=5
-    scoreContracts([watch,thief])
-    assert.equal(watch.contract.bonus,prestige===2?2:0)
-  }
+test('watch counts only own guard blocks across rounds, regardless of rank',()=>{
+  const watch=player('watch'), leader=player('hunter')
+  leader.prestige=5
+  const block={kind:'block',target:0}
+  recordRound(watch,[],[block,block,{...block,target:1},{kind:'sabotage',target:0,loss:0}])
+  assert.equal(watch.contract.progress,2)
+  recordRound(watch,[],[{kind:'theft',target:0,amount:1},block])
+  scoreContracts([watch,leader])
+  assert.equal(watch.prestige,2)
 })

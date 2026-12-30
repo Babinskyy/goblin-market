@@ -16,7 +16,7 @@ export function guide(g) {
   const stage=g.offer?.stage||g.phase
   return `<p>${hints[stage]}</p>
     <p>★ Wygrywa gang z największym prestiżem po 8 rundach.</p>
-    <p>Za 1 metalu dodasz +${boostPower(g.players[g.me],g)} siły na wybranej wyprawie. Możesz to zrobić raz na każdej wyprawie, na którą wysyłasz gang. Niektóre wyprawy mają też opłatę za udział.</p>
+    <p>Za 1 metalu dodasz +${boostPower(null,g)} siły na wybranej wyprawie.${g.players[g.me].leader==='scrapper'?' Pierwsze wybrane wzmocnienie w rundzie daje dodatkowo +1 siły.':''} Możesz to zrobić raz na każdej wyprawie, na którą wysyłasz gang. Niektóre wyprawy mają też opłatę za udział.</p>
     <p>Osiągnij wymagane minimum i zdobądź więcej siły niż rywale. Przy remisie liderów nagroda przepada. Metal za udział i wzmocnienia wydajesz także po porażce.</p>
     <p>Warta blokuje ${g.eventKey==='strike'?'2 próby':'jedną próbę'} kradzieży lub sabotażu. Sabotaż odbiera ${sabotage(null,g)} siły na najsilniejszym zadaniu rywala (przy remisie na pierwszym z nich). Kradzież zabiera 1 sztukę złota po podziale łupów. Łącznie gang może stracić do ${rules.theftCap} złota na rundę. O tym, którą próbę zatrzyma warta, decyduje kolejność graczy, a następnie postaci w gangu. Talenty postaci mogą zmienić te wartości.</p>`
 }
@@ -39,12 +39,13 @@ function taskCards(g,u,plan,scores,boosts) {
       const after=planStats(g,g.players[g.me],{...plan,[u.id]:s.key},boosts).scores[s.key]
       const current=scores[s.key]
       const boost=boosts.includes(s.key)
+      const power=boostPower(g.players[g.me],g,!boosts.length || boosts[0]===s.key)
       return `<div class="expedition">
         ${choice(s.key,`${siteDetails(s,food)}
           <b>Siła gangu · ${current}${current!==after?' → '+after+' po wysłaniu':''}</b>`)}
         <button data-boost="${s.key}" aria-pressed="${boost}" ${current?'':'disabled'}
-          aria-label="Wzmocnienie · ${s.name} · 1 metalu za +${boostPower(g.players[g.me],g)} siły">
-          ${boost?'Cofnij wzmocnienie':'Wzmocnij'} · 1 metalu za +${boostPower(g.players[g.me],g)} siły</button>
+          aria-label="Wzmocnienie · ${s.name} · 1 metalu za +${power} siły">
+          ${boost?'Cofnij wzmocnienie':'Wzmocnij'} · 1 metalu za +${power} siły</button>
       </div>`
     }).join('')}</div>
     <h3>Obóz bez kosztu · warta, kradzież i sabotaż po ${food} żywności</h3>

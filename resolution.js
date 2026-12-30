@@ -2,13 +2,13 @@ import {recordRound,scoreContracts} from './contracts.js'
 import {foodCost,boostPower,guard,sabotage,steal,planStats,tasks,amounts,label,rules} from './rules.js'
 
 export function resolve(g) {
-  const foodCap=g.eventKey==='famine'?0:rules.foodCap
   const lines=[],plans=[], attacks=[], guards=[], results=[], thefts=[]
   const events=[], players=[], shields=[]
   for (const p of g.players) {
     const {food,metal,scores}=planStats(g,p,p.plan,p.boosts)
     players.push({id:p.id,leader:p.leader,name:p.name,stock:[...p.stock],prestige:p.prestige,food,metal,
-      boostPower:boostPower(p,g),boosts:p.boosts||[],scores:{...scores},
+      boostPowers:Object.fromEntries((p.boosts||[]).map((key,i)=>[key,boostPower(p,g,i===0)])),
+      boosts:p.boosts||[],scores:{...scores},
       army:p.army.map(u=>({id:u.id,type:u.type,food:p.plan[u.id]?foodCost(g,u,p.plan):0,key:p.plan[u.id]}))})
     p.stock[1]-=food
     p.stock[2]-=metal
@@ -109,10 +109,12 @@ export function resolve(g) {
   for (const p of g.players) {
     delete p.protect
     p.stock[0]+=gains[p.id]
+    const foodCap=g.eventKey==='famine'?0:rules.foodCap+(p.leader==='cook'?1:0)
+    players[p.id].foodCap=foodCap
     players[p.id].discard=Math.max(0,p.stock[1]-foodCap)
     p.stock[1]=Math.min(p.stock[1],foodCap)
     players[p.id].end={stock:[...p.stock],prestige:p.prestige}
     p.ready=false
   }
-  g.reports.push({round:g.round,event:g.event,foodCap,plans,lines,players,events})
+  g.reports.push({round:g.round,event:g.event,plans,lines,players,events})
 }

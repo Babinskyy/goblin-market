@@ -17,8 +17,8 @@ export const trips=[
     {key:'docks',name:'Rabunek w porcie',min:4,loot:[2,0,0],points:2},
   ],[
     {key:'smuggle',name:'Przemyt broni',min:5,metal:1,loot:[2,0,0],points:3},
-    {key:'bank',name:'Napad na bank',min:6,metal:2,loot:[3,0,0],points:4},
-    {key:'walls',name:'Budowa murów',min:7,metal:2,loot:[1,0,0],points:5},
+    {key:'bank',name:'Napad na bank',min:6,metal:1,loot:[3,0,0],points:4},
+    {key:'walls',name:'Budowa murów',min:7,metal:2,loot:[2,0,0],points:5},
   ]
 ]
 export const units = Object.fromEntries([
@@ -26,7 +26,7 @@ export const units = Object.fromEntries([
   ['warrior','Goblin wojownik',2,1,8,4,'+1 siły, gdy idzie na wyprawę z kimś ze swojego gangu.'],
   ['hob','Hobgoblin',3,1,10,2,'Sabotaż odbiera rywalowi do 3 siły zamiast 2.'],
   ['troll','Troll',5,3,14,2,'Chroni swoją wyprawę przed utratą 2 siły przez sabotaż. Raz na wyprawę.'],
-  ['rat','Szczur bojowy',1,1,7,3,'Kradnie do 2 złota zamiast 1.'],
+  ['rat','Szczur bojowy',2,1,7,3,'Kradnie do 2 złota zamiast 1.'],
   ['shaman','Szaman',2,2,12,2,'Daje po +2 siły dwóm pierwszym sojusznikom na swojej wyprawie. Pomija szamanów. Efekt się nie sumuje.'],
   ['scavenger','Padlinożerca',2,1,8,2,'Przynosi 1 metalu, jeśli jego gang nie wygra wyprawy.'],
   ['orc','Ork tarczownik',4,2,12,2,'Na warcie blokuje 2 próby kradzieży lub sabotażu zamiast 1.'],
@@ -70,7 +70,7 @@ export function planStats(g,p,plan,boosts=[]) {
     const team=p.army.filter(u=>plan[u.id]===s.key)
     const boosted=team.length && boosts.includes(s.key)
     if (team.length) metal+=(s.metal||0)+(boosted?1:0)
-    scores[s.key]=team.reduce((sum,u)=>sum+units[u.type].power+talentBonus(u,team),boosted?boostPower(p,g):0)
+    scores[s.key]=team.reduce((sum,u)=>sum+units[u.type].power+talentBonus(u,team),boosted?boostPower(p,g,boosts[0]===s.key):0)
     if (boss && team.length>=3) {
       scores[s.key]++
       boss=false
@@ -82,13 +82,13 @@ export function planStats(g,p,plan,boosts=[]) {
 export const leaders={
   miser:{name:'Grosik Skąpiec',avatar:5,info:'W rundach 1, 3, 5 i 7 płacisz o 1 złota mniej za rekrutację.'},
   red:{name:'Ruda Złomiara',avatar:1,info:'Raz na rundę podczas planowania możesz wymienić 2 złota na 1 metal.'},
-  cook:{name:'Kieł Kucharz',avatar:4,info:'Polowanie daje ci o 1 żywności więcej.'},
+  cook:{name:'Kieł Kucharz',avatar:4,info:'Polowanie daje ci o 1 żywności więcej. Możesz zachować 3 porcje na kolejną rundę, chyba że trwa Wielki głód.'},
   king:{name:'Szczurzy Król',avatar:6,info:'Po pierwszej skutecznej kradzieży w rundzie dostajesz 1 złota z banku.'},
   boss:{name:'Gruby Boss',avatar:2,info:'W każdej rundzie pierwsza wyprawa od lewej z co najmniej trzema twoimi postaciami dostaje +1 siły.'},
   trickster:{name:'Krętacz',avatar:7,info:'Po pierwszej udanej wymianie w rundzie dostajesz 1 złota z banku.'},
   witch:{name:'Stary Wiedźmiarz',avatar:3,info:'Raz na grę możesz podczas planowania włączyć ochronę. Anuluje pierwszy sabotaż, który odebrałby ci siłę w tej rundzie.'},
-  scrapper:{name:'Brudny Złomiarz',avatar:8,info:'Każde wzmocnienie metalem daje dodatkowo +1 siły.'},
+  scrapper:{name:'Brudny Złomiarz',avatar:8,info:'Pierwsze wybrane wzmocnienie metalem w każdej rundzie daje dodatkowo +1 siły.'},
 }
-export const boostPower=(p,g)=>rules.boost+(g?.eventKey==='scrapyard'?1:0)+(p?.leader==='scrapper'?1:0)
+export const boostPower=(p,g,first=true)=>rules.boost+(g?.eventKey==='scrapyard'?1:0)+(first && p?.leader==='scrapper'?1:0)
 export const recruitPrice=(g,p,u)=>u.price-(g.eventKey==='market'?2:0)-(p.leader==='miser' && g.round%2===1?1:0)
 export const income=(p,id)=>p.leader==='cook' && id===1?[1,6,0]:jobs[id][1]

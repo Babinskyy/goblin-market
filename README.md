@@ -28,16 +28,16 @@ Przed rozpoczęciem gry lokalnej lub utworzeniem pokoju zaznacz „Tajne cele os
 
 | Kontrakt | Warunek | Prestiż |
 | --- | --- | --- |
-| Król złodziei | Ukradnij 5 złota od rywali. Premie z banku się nie liczą. | 2 |
-| Kolekcjoner | Miej jednocześnie 5 różnych typów postaci, wliczając sługę. | 1 |
+| Król złodziei | Ukradnij 4 złota od rywali. Premie z banku się nie liczą. | 2 |
+| Kolekcjoner | Miej jednocześnie 4 różne typy postaci, wliczając sługę. | 1 |
 | Kupiec | Wymień się z dwoma różnymi graczami. Karta dostępna od 3 graczy. | 1 |
-| Samotny wilk | Wygraj 3 wyprawy pojedynczą postacią. | 2 |
-| Sabotażysta | Odbierz rywalom siłę sabotażem w 3 różnych rundach. | 2 |
+| Samotny wilk | Wygraj 2 wyprawy pojedynczą postacią. | 2 |
+| Sabotażysta | Odbierz rywalom siłę sabotażem w 2 różnych rundach. | 2 |
 | Zdobywca | Wygraj 2 wyprawy w tej samej rundzie. | 1 |
-| Na warcie | Wygraj bez utraty siły przez sabotaż ani złota przez kradzież. | 2 |
+| Na warcie | Zablokuj wartą łącznie 3 próby kradzieży lub sabotażu. | 2 |
 | Łowca trofeów | Wygraj 2 wyprawy z obowiązkową opłatą w metalu. | 2 |
 
-W bilansie ósmej rundy gra ujawnia kontrakty i przyznaje premie. „Na warcie” rozlicza jako ostatni kontrakt. Gracz musi wtedy prowadzić lub dzielić pierwsze miejsce.
+W bilansie ósmej rundy gra ujawnia kontrakty i przyznaje premie.
 
 ## Pierwsza runda
 
@@ -46,8 +46,18 @@ Przycisk **?** obok nazwy fazy otwiera krótką ściągę. W pokoju zegar biegni
 1. **Taktyka.** Zaczynasz z 9 sztukami złota i darmowym goblinem sługą. Ma 1 siły, zużywa 1 żywności na zadanie i nie ma talentu. Zajmuje jedno miejsce w obozie. Możesz nim handlować, ale nie kupisz go na targu. Sprawdź trzy wyprawy oraz wydarzenie rundy. Gwiazdki oznaczają prestiż. W pokoju wszyscy wybierają taktykę równocześnie, a na wspólnym komputerze po kolei. Po wyborze rywale widzą tylko status „Gotowy”. Po 90 sekundach w pokoju gracze bez wyboru otrzymują handel z karawaną. Gdy wszyscy są gotowi, gra ujawnia taktyki i wypłaca dochód.
 2. **Rekrutacja.** Kup jedną postać albo oszczędzaj. Klatek jest tyle, ilu graczy. Na targu każdy typ postaci występuje najwyżej raz. Po zakupie klatka pozostaje pusta do następnej rundy. Pierwszy targ oferuje wojownika i padlinożercę po 8 złota. Przy trzech graczach dochodzi szczur za 7, a przy czterech także hobgoblin za 10. Ceny spadają o 1 złota co rundę. Po trzech rundach niesprzedana postać znika. W obozie mieści się sześć postaci.
 3. **Handel.** Wystaw ofertę, pomiń ruch lub zgłoś gotowość do zakończenia fazy. Do licytacji potrzeba minimum trzech osób. Najpierw zapisz zmienioną propozycję, dopiero potem ją zatwierdź.
-4. **Planowanie.** Każdej postaci możesz przydzielić jedno zadanie. Postacie w obozie odpoczywają za darmo. Pozostałe zużywają żywność. Trzecia wyprawa kosztuje dodatkowo 1 lub 2 metalu za gang. Na każdej wyprawie można wydać jeszcze 1 metalu za +2 siły, raz na gang. Wszystkie koszty ponosisz również w przypadku porażki. Plany są tajne do ostatniego zatwierdzenia.
-5. **Rozliczenie.** W obu trybach masz 90 sekund na ręczne przeglądanie wyników. W pokoju każdy klika „Gotowy” w swoim tempie, a na wspólnym komputerze wystarczy jedno potwierdzenie. Po upływie czasu lub po potwierdzeniu przez wszystkich rozpoczyna się następna runda. Wyniki można ponownie przejrzeć w raporcie. Warta blokuje jedną próbę kradzieży lub sabotażu. Sabotaż odejmuje 2 siły tam, gdzie rywal ma jej najwięcej (przy remisie od lewej). Decyduje kolejność graczy, następnie postaci w gangu. Talenty mogą zmienić te wartości. Każdy cel nagradza jedyny najsilniejszy gang, jeśli osiągnął minimum. Przy remisie liderów łup przepada. Na końcu złodzieje zabierają po 1 sztuce złota, a szczury po 2, także z nowych łupów. Jeden gang może stracić przez kradzieże najwyżej 2 złota w rundzie. Do następnej rundy przechodzą najwyżej 2 porcje żywności.
+4. **Planowanie.** Każdej postaci możesz przydzielić jedno zadanie. Postacie w obozie odpoczywają za darmo. Pozostałe zużywają żywność. Trzecia wyprawa kosztuje dodatkowo 1 lub 2 metalu za gang. Na każdej wyprawie można wydać jeszcze 1 metalu za +2 siły, raz na gang. Brudny Złomiarz dostaje dodatkowo +1 siły za pierwsze wybrane wzmocnienie w rundzie. Wszystkie koszty ponosisz również w przypadku porażki. Plany są tajne do ostatniego zatwierdzenia.
+5. **Rozliczenie.** W obu trybach masz 90 sekund na ręczne przeglądanie wyników. W pokoju każdy klika „Gotowy” w swoim tempie, a na wspólnym komputerze wystarczy jedno potwierdzenie. Po upływie czasu lub po potwierdzeniu przez wszystkich rozpoczyna się następna runda. Wyniki można ponownie przejrzeć w raporcie. Warta blokuje jedną próbę kradzieży lub sabotażu. Sabotaż odejmuje 2 siły tam, gdzie rywal ma jej najwięcej (przy remisie od lewej). Decyduje kolejność graczy, następnie postaci w gangu. Talenty mogą zmienić te wartości. Każdy cel nagradza jedyny najsilniejszy gang, jeśli osiągnął minimum. Przy remisie liderów łup przepada. Na końcu złodzieje zabierają po 1 sztuce złota, a szczury po 2, także z nowych łupów. Jeden gang może stracić przez kradzieże najwyżej 2 złota w rundzie. Do następnej rundy przechodzą najwyżej 2 porcje żywności, a u Kła Kucharza 3.
+
+## Trudne wyprawy
+
+Od pierwszej rundy gra losuje jedną z trzech trudnych wypraw.
+
+| Wyprawa | Minimalna siła | Koszt w metalu | Złoto | Prestiż |
+| --- | ---: | ---: | ---: | ---: |
+| Przemyt broni | 5 | 1 | 2 | 3 |
+| Napad na bank | 6 | 1 | 3 | 4 |
+| Budowa murów | 7 | 2 | 2 | 5 |
 
 ## Wydarzenia rundy
 
@@ -60,7 +70,7 @@ Na początku rundy gra losuje jedno wydarzenie. Zmiany cen, progów siły i nagr
 | Noc złodziei | Bank dopłaca 1 złota za każdą udaną kradzież. Limit strat ofiary pozostaje bez zmian. |
 | Strajk ochrony | Każda postać na warcie blokuje dodatkową próbę. |
 | Goblińska uczta | W każdym gangu pierwsza postać z przydzielonym zadaniem nie zużywa żywności. Jeśli wróci do obozu, premia przechodzi na następną w kolejności przydziału. |
-| Złomowisko | Wzmocnienie metalem daje +3 siły, a z Brudnym Złomiarzem +4. |
+| Złomowisko | Wzmocnienie metalem daje +3 siły, a pierwsze wybrane wzmocnienie Brudnego Złomiarza +4. |
 | Łowcy nagród | Za każdą wygraną wyprawę, w której pokonasz lidera z początku rundy, dostajesz +1 prestiżu. Przy remisie na szczycie gra pomija to wydarzenie w losowaniu. |
 | Czarny rynek | Obie strony pierwszej udanej wymiany w rundzie dostają po 1 złota z banku. |
 | Gęsta mgła | Każdy sabotaż odbiera o 1 siły mniej. Próg każdej wyprawy spada o 1. |

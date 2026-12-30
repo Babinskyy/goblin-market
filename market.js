@@ -90,8 +90,7 @@ export function siteDetails(s,food) {
 function contractStatus(p) {
   const c=p.contract
   const d=contracts[c.id]
-  const status=c.failed?'Cel nieosiągalny':c.progress>=d.goal?'Cel wykonany':
-    c.id==='watch'?'Bez strat':c.progress+'/'+d.goal
+  const status=c.progress>=d.goal?'Cel wykonany':c.progress+'/'+d.goal
   return `<div class="chief-info"><span><b>Tajny cel · ${d.name} · +${d.points} ★</b> · ${d.info} <strong>${status}</strong></span></div>`
 }
 function leaderInfo(p) {

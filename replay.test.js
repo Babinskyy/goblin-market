@@ -136,10 +136,25 @@ test('one shaman buffs up to two allies on its own trip, ogre benefits only when
   for (const p of g.players.slice(1)) p.plan={}
   resolve(g)
   const r=g.reports[0]
-  assert.deepEqual(r.players[0].scores,{fort:16,guild:8})
+  assert.deepEqual(r.players[0].scores,{fort:17,guild:8})
   const html=replay(r,{index:0},0)
   assert.match(html,/Goblin wojownik #3<small>2 siły <em>\+3 za talent/)
-  assert.match(html,/Szczur bojowy #4<small>1 siły <em>\+2 za talent/)
+  assert.match(html,/Szczur bojowy #4<small>2 siły <em>\+2 za talent/)
   assert.match(html,/Ork tarczownik #5<small>4 siły<\/small>/)
   assert.match(html,/Ogr #6<small>6 siły <em>\+2 za talent/)
+})
+
+test('scrapper replay follows selection order for two scrapyard boosts',()=>{
+  const g=fixture(), a=g.players[0]
+  g.eventKey='scrapyard'
+  a.leader='scrapper'
+  a.stock[2]=4
+  a.plan={1:'fort',2:'guild'}
+  a.boosts=['guild','fort']
+  for (const p of g.players.slice(1)) p.plan={}
+  resolve(g)
+  const r=g.reports[0]
+  assert.deepEqual(r.players[0].scores,{fort:5,guild:6})
+  assert.match(replay(r,{index:1},0),/2 siły bazowej \+ 3 za metal = 5 siły/)
+  assert.match(replay(r,{index:2},0),/2 siły bazowej \+ 4 za metal = 6 siły/)
 })

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {frame} from './replay.js'
 import {baseGame} from './fixtures.js'
 import {game,act,tick,view} from './game.js'
-import {units,rules,leaders,planStats,recruitPrice} from './rules.js'
+import {units,rules,trips,leaders,planStats,recruitPrice} from './rules.js'
 
 function setup(n=2) {
   return baseGame(['A','B','C','D'].slice(0,n),0)
@@ -404,14 +404,16 @@ test('witch protection stays private and only cancels one damaging sabotage',()=
   assert.equal(second.loss,2)
 })
 
-test('boss boosts only the first large group, scrapper improves both boosts',()=>{
+test('boss boosts only the first large group, scrapper improves only the first selected boost',()=>{
   const g=intrigue(), p=g.players[0]
   p.army=Array.from({length:6},(_,id)=>({id,type:'rat'}))
   const plan=Object.fromEntries(p.army.map(u=>[u.id,u.id<3?'fort':'guild']))
   p.leader='boss'
-  assert.deepEqual(planStats(g,p,plan).scores,{fort:4,guild:3})
+  assert.deepEqual(planStats(g,p,plan).scores,{fort:7,guild:6})
   p.leader='scrapper'
-  assert.deepEqual(planStats(g,p,plan,['fort','guild']),{scores:{fort:6,guild:6},food:6,metal:4})
+  assert.deepEqual(planStats(g,p,plan,['fort','guild']),{scores:{fort:9,guild:8},food:6,metal:4})
+  assert.deepEqual(planStats(g,p,plan,['guild','fort']).scores,{fort:8,guild:9})
+  assert.deepEqual(planStats(g,p,plan,['guild']).scores,{fort:6,guild:9})
 })
 
 function chooseEvent(g,key) {
@@ -421,8 +423,25 @@ function chooseEvent(g,key) {
   })
 }
 
+test('all hard trips remain in the draw with updated metal fees and gold rewards',()=>{
+  assert.deepEqual(trips[2].map(s=>[s.key,s.metal,s.loot[0]]),[
+    ['smuggle',1,2],['bank',1,3],['walls',2,2]
+  ])
+})
+
+test('cook carries three food and reports the individual discard limit',()=>{
+  const g=intrigue(), [a,b]=g.players
+  a.leader='cook'
+  a.stock[1]=b.stock[1]=5
+  lock(g,a)
+  lock(g,b)
+  assert.deepEqual(g.players.map(p=>p.stock[1]),[3,2])
+  assert.deepEqual(g.reports[0].players.map(p=>[p.foodCap,p.discard]),[[3,2],[2,3]])
+})
+
 test('famine discards even food won on a trip',()=>{
   const g=intrigue(), [a,b]=g.players
+  a.leader='cook'
   chooseEvent(g,'famine')
   g.sites[0].loot[1]=2
   lock(g,a,'fort')

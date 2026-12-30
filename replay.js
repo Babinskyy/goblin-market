@@ -1,6 +1,6 @@
 import {contracts} from './contracts.js'
 import {art,renderBoard} from './market.js'
-import {boostPower,amounts,label,resources,rules,talentBonus,tasks,units} from './rules.js'
+import {amounts,label,resources,talentBonus,tasks,units} from './rules.js'
 
 const stages={plans:'Plany',block:'Warta',sabotage:'Sabotaż',site:'Wyprawy',theft:'Kradzież',result:'Wynik'}
 const sites=r=>r.events.filter(e=>e.kind==='site').map(e=>e.site)
@@ -31,7 +31,7 @@ export function frame(r,index) {
 function strength(p,key,score) {
   const assigned=p.army.filter(u=>u.key===key)
   const base=assigned.reduce((sum,u)=>sum+units[u.type].power,0)
-  const boost=p.boosts.includes(key)?(p.boostPower??boostPower(p)):0
+  const boost=p.boosts.includes(key)?(p.boostPowers[key]):0
   const bonus=p.scores[key]-base-boost, loss=p.scores[key]-score
   return `${base} siły bazowej${bonus?' + '+bonus+' za talent':''}${boost?' + '+boost+' za metal':''}${loss?' − '+loss+' za sabotaż':''} = ${score} siły`
 }
@@ -105,7 +105,7 @@ function balance(r,me) {
       const {id,bonus}=p.contract
       return `<p><b>${name(p,me)} · ${contracts[id].name} · ${bonus?'+'+bonus+' ★':'cel niewykonany'}</b> · ${contracts[id].info}</p>`
     }).join('')}`:''}
-    ${ranking.filter(p=>p.discard).map(p=>`<p>${p.name} · utracono ${p.discard} żywności ponad limit (${r.foodCap??rules.foodCap}).</p>`).join('')}`
+    ${ranking.filter(p=>p.discard).map(p=>`<p>${p.name} · utracono ${p.discard} żywności ponad limit (${p.foodCap}).</p>`).join('')}`
 }
 
 export function report(r) {

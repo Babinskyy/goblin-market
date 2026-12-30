@@ -155,9 +155,9 @@ $('#leave').onclick=()=>{if(confirm('Opuścić grę? Utracisz dostęp do tego mi
 
 async function request(data) {
   const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...session,...data})})
+    signal:AbortSignal.timeout(12000),body:JSON.stringify({...session,...data})})
   const result=await res.json()
-  if (result.error) throw Error(result.error)
+  if (!res.ok || result.error) throw Object.assign(Error(result.error||'Błąd serwera'),{status:res.status})
   return result
 }
 async function connect(data) {
@@ -176,12 +176,16 @@ function send(cmd) {
   refresh({kind:'action',cmd,key,match:room.match,turn:g?.turn,me:g?.me,round:g?.round,phase:g?.phase})
     .finally(()=>busy=false)
 }
-let version=0
+let version=0,polling=false,retryAt=0
 async function refresh(data={kind:'state'}) {
   const requestId=++version
   try {
     const state=await request(data)
     if (requestId!==version) return
+    if (retryAt) {
+      retryAt=0
+      error('')
+    }
     if (data.cmd?.kind==='buy') {
       const unit=g.market.find(u=>u?.id===data.cmd.id)
       if (unit) playPurchase(unit.type)
@@ -224,7 +228,24 @@ async function refresh(data={kind:'state'}) {
     clock()
   } catch(e) {
     if (requestId!==version) return
-    error(e.message)
+    if (e.status===410) {
+      sessionStorage.removeItem('market')
+      session=null
+      main.innerHTML=renderHome()
+      updateSetup($('#setup'))
+      $('#leave').hidden=true
+      $('#status').textContent='Prototyp · 2–4 graczy'
+      document.body.classList.add('setting-up')
+      archive.close()
+      $('#cheat').close()
+      previous=''
+      error(e.message)
+      return
+    }
+    if (e.status===429 || !e.status || e.status>=500) {
+      retryAt=Date.now()+(e.status===429?60000:3000)
+      error(e.status===429?e.message:'Brak połączenia. Ponawiam pobieranie stanu gry…')
+    } else error(e.message)
     $('#leave').hidden=false
   }
 }
@@ -265,10 +286,16 @@ function play() {
     ${guide(g)}
     <div class="grid">${Object.values(units).map(d=>`<article><b>${d.name}</b><div>${d.power} siły · ${d.food} żywn. · ${d.count?d.price+' złota':'na start'}</div><small>${d.info}</small></article>`).join('')}</div></details>`
 }
-if (session) refresh()
+async function poll() {
+  if (!session || busy || polling || Date.now()<retryAt) return
+  polling=true
+  try {await refresh()}
+  finally {polling=false}
+}
+if (session) poll()
 else {
   main.innerHTML=renderHome()
   updateSetup($('#setup'))
 }
-setInterval(()=>{if(session&&!busy) refresh()},900)
+setInterval(poll,1500)
 setInterval(clock,250)

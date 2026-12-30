@@ -16,6 +16,22 @@ Otwórz [grę na tym komputerze](http://127.0.0.1:3000). Serwer domyślnie nasł
 
 Stan pokoi jest przechowywany w pamięci procesu. Po około dwóch minutach nieobecności wszystkich aktywnych graczy pokój wygasa. Odejście z lobby nie zwalnia miejsca. W razie utraty karty przed startem utwórz nowy pokój.
 
+## Gra przez internet na Netlify
+
+Użyj zespołu z planem kredytowym Free i dostępem do [Netlify Server](https://docs.netlify.com/build/server/). Konto Legacy możesz zachować dla innych projektów.
+
+1. Sprawdź projekt lokalnie poleceniami `npm test` i `npm run build`. Test serwera otwiera tymczasowy port na 127.0.0.1. Build odtwarza katalog `dist/` z listy w `public-files.js`.
+2. Po umieszczeniu zmian w zdalnym repozytorium wybierz w Netlify **Add new project → Import an existing project**. Połącz repozytorium i wybierz gałąź z przygotowanymi zmianami.
+3. Zostaw katalog główny repozytorium jako bazę. Sprawdź ustawienia z `netlify.toml` — Node.js 24, polecenie `node scripts/build.mjs`, katalog publikacji `dist`. Nie trzeba dodawać sekretów ani podpinać bazy danych.
+4. Uruchom wdrożenie i sprawdź w logu, czy Netlify wykryło `netlify/server/index.mjs`. Samo przesłanie katalogu `dist` udostępni tylko frontend. Serwer obsługuje `POST /api`, a CDN udostępnia pliki gry.
+5. Otwórz adres HTTPS na dwóch urządzeniach. Utwórz pokój, dołącz z drugiego urządzenia, zaznacz gotowość obu osób i rozpocznij partię. Odśwież tę samą kartę i sprawdź, czy gracz wraca na swoje miejsce.
+
+**Ograniczenia playtestów.** Serwer działa w pojedynczej instancji Small we Frankfurcie. Restart lub nowe wdrożenie może usunąć wszystkie pokoje. Zaplanuj publikacje między partiami. Kod pokoju udostępniaj tylko uczestnikom.
+
+Serwer dopuszcza do 100 pokoi. Na Netlify jedno IP może w ciągu minuty wysłać 600 żądań API, w tym do 10 prób utworzenia pokoju i 30 prób dołączenia. Gracze korzystający z tego samego publicznego IP dzielą limit. Liczniki są w pamięci procesu. Nie chronią przed naliczeniem kosztu ruchu przez platformę. Zużycie kredytów sprawdzaj w panelu Netlify.
+
+Klient pobiera stan co 1,5 s. Po przerwie w połączeniu ponawia odczyt stanu. Jeśli połączenie zniknęło podczas ruchu, sprawdź wynik przed jego ponowieniem. Po wygaśnięciu sesji gra wraca do ekranu startowego.
+
 ## Wybór przywódcy
 
 Przed pierwszą rundą każdy dostaje dwie losowe karty z puli ośmiu. Pary nie mają wspólnych kart. Kliknij „Wybierz” przy jednym przywódcy, aby zachować go przez całą partię. W pokoju wszyscy wybierają równocześnie. Po 90 sekundach graczom bez wyboru przypada pierwsza karta. Na wspólnym komputerze kolejno odsłaniajcie swoje pary bez limitu czasu.

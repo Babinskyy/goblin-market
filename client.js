@@ -1,4 +1,5 @@
-import {planning,summary,report,guide} from './intrigue.js'
+import {summary,report,replay} from './replay.js'
+import {planning,guide} from './intrigue.js'
 import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
 import {renderTrade,preview} from './trade.js'
 import {renderMarket} from './market.js'
@@ -13,7 +14,49 @@ const btn=(text,action,disabled=false,primary=false)=>{
   return `<button data-action="${i}" ${disabled?'disabled':''} class="${primary?'primary':''}">${text}</button>`
 }
 const error=text=>$('#error').textContent=text
-let selectedUnit,plan={},hidden=false
+let selectedUnit,plan={},boosts=[],hidden=false
+let playback,recording
+const archive=$('#archive')
+function startReplay(r) {
+  return {round:r.round,index:0,last:r.events.length+1}
+}
+function animatePrize() {
+  const prize=main.querySelector('.prize')
+  if (!prize || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const target=main.querySelector('#camp'+prize.dataset.winner+' .stock')
+  const from=prize.getBoundingClientRect(), to=target.getBoundingClientRect()
+  if (to.top>innerHeight || to.bottom<0) return
+  const x=to.left+to.width/2-from.left-from.width/2
+  const y=to.top+to.height/2-from.top-from.height/2
+  const token=prize.cloneNode(true)
+  token.setAttribute('aria-hidden','true')
+  token.className='flying-prize'
+  token.style.font=getComputedStyle(prize).font
+  token.style.left=from.left+'px'
+  token.style.top=from.top+'px'
+  main.append(token)
+  token.animate([{opacity:0},{opacity:1,offset:.12,transform:'translate(0,0)'},{transform:`translate(${x}px,${y}px) scale(.5)`,opacity:0}],
+    {duration:600,delay:1250,easing:'ease-in',fill:'backwards'}).onfinish=()=>token.remove()
+}
+function move(key) {
+  const state=archive.open?recording:playback
+  if (!state) return
+  const root=archive.open?archive:main
+  const focus=document.activeElement?.dataset.play
+  state.index={restart:0,back:state.index-1,skip:state.last,forward:state.index+1}[key]
+  if (archive.open) {
+    $('#recording').innerHTML=replay(g.reports[state.round-1],state,room.local?null:g.me)
+  } else {
+    redraw()
+    if (key==='forward') animatePrize()
+  }
+  if (focus) (root.querySelector('[data-play="'+focus+'"]:enabled')||root.querySelector('[data-play]:enabled'))?.focus({preventScroll:true})
+  root.querySelector('.replay').scrollIntoView({block:'nearest'})
+}
+archive.onclick=e=>{
+  const button=e.target.closest('[data-play]')
+  if (button) move(button.dataset.play)
+}
 function redraw() {
   const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
   handlers=[]
@@ -22,6 +65,17 @@ function redraw() {
   clock()
 }
 main.onclick=e=>{
+  const history=e.target.closest('[data-replay]')
+  if (history) {
+    const r=g.reports[Number(history.dataset.replay)-1]
+    recording=startReplay(r)
+    $('#archive-title').textContent='Rozliczenie · runda '+r.round
+    $('#recording').innerHTML=replay(r,recording,room.local?null:g.me)
+    archive.showModal()
+    return
+  }
+  const control=e.target.closest('[data-play]')
+  if (control) return move(control.dataset.play)
   if (e.target.closest('#help')) {
     $('#help-title').textContent=g.offer?.stage||g.phase
     $('#cheat div').innerHTML=guide(g)
@@ -35,11 +89,20 @@ main.onclick=e=>{
     updateTrade()
     return
   }
+  const boost=e.target.closest('[data-boost]')
+  if (boost && !busy) {
+    const key=boost.dataset.boost
+    boosts=boosts.includes(key)?boosts.filter(k=>k!==key):[...boosts,key]
+    redraw()
+    main.querySelector('[data-boost="'+key+'"]').focus({preventScroll:true})
+    return
+  }
   const task=e.target.closest('[data-order]')
   if (task && !busy) {
     selectedUnit=Number(task.dataset.order)
     if (task.dataset.task) plan[selectedUnit]=task.dataset.task
     else delete plan[selectedUnit]
+    boosts=boosts.filter(key=>Object.values(plan).includes(key))
     redraw()
     main.querySelector('[data-task][aria-pressed="true"]').focus({preventScroll:true})
     return
@@ -124,14 +187,20 @@ async function refresh(data={kind:'state'}) {
       selectedUnit=undefined
       hidden=state.local
       plan={}
+      boosts=[]
       $('#cheat').close()
     }
+    const changed=room?.match!==state.match || g?.round!==state.game?.round || g?.phase!==state.game?.phase
     room=state
     g=room.game
     p=g?.players[g.me]
+    if (changed) {
+      archive.close()
+      playback=['Rozliczenie','Koniec'].includes(g?.phase)?startReplay(g.reports.at(-1)):null
+    }
     handlers=[]
     $('#leave').hidden=false
-    $('#status').textContent=room.local?'Wspólny komputer · bez zegara':'Pokój '+session.code+' · '+room.members[room.index].name
+    $('#status').textContent=room.local?'Wspólny komputer':'Pokój '+session.code+' · '+room.members[room.index].name
     document.body.classList.toggle('setting-up',!g)
     main.innerHTML=g?play():renderLobby(room,session.code,btn)
     for (const [id,value,checked] of draft) {
@@ -151,7 +220,7 @@ async function refresh(data={kind:'state'}) {
 function clock() {
   if (!$('#clock')) return
   const left=t=>Math.max(0,Math.ceil((t-Date.now()-offset)/1000))+' s'
-  $('#clock').textContent=left(g.until)+(g.idleUntil?' · Koniec handlu po bezczynności za '+left(g.idleUntil):'')
+  $('#clock').textContent=(g.phase==='Rozliczenie'?'Następna runda za maks. ':'')+left(g.until)+(g.idleUntil?' · Koniec handlu po bezczynności za '+left(g.idleUntil):'')
 }
 function isMarket() {
   return g?.phase==='Taktyka' || g?.phase==='Rekrutacja'
@@ -169,19 +238,19 @@ function pack(key) {
 }
 function submitOrders(plan) {
   const orders=Object.entries(plan).map(([id,key])=>({id:Number(id),key}))
-  send({kind:'lock',orders})
+  send({kind:'lock',orders,boosts})
 }
 function play() {
   const board=g.phase==='Handel'?renderTrade(g,room,btn,submitTrade):
     isMarket()?renderMarket(g,room,selectedUnit,btn):
-    g.phase==='Intrygi'?planning(g,room,btn,plan,hidden,()=>{hidden=false;redraw()},submitOrders,selectedUnit):
-    summary(g,room,btn)
+    g.phase==='Planowanie'?planning(g,room,btn,plan,hidden,()=>{hidden=false;redraw()},submitOrders,selectedUnit,boosts):
+    summary(g,room,btn,playback)
   return `${board}
     ${g.reports.filter(r=>r.round<g.round).reverse().map(r=>`<details id="report${r.round}"><summary>Raport · runda ${r.round}</summary>${report(r)}</details>`).join('')}
     <details id="history"><summary>Historia rund i transakcji</summary><div class="log">${[...g.history].reverse().map(e=>'R'+e.round+' · '+e.text).join('\n')}</div></details>
     <details id="guide"><summary>Zasady i jednostki</summary>
     ${guide(g)}
-    <div class="grid">${Object.values(units).map(d=>`<article><b>${d.name}</b><div>${d.power} siły · ${d.food} żywn.</div><small>${d.info}</small></article>`).join('')}</div></details>`
+    <div class="grid">${Object.values(units).map(d=>`<article><b>${d.name}</b><div>${d.power} siły · ${d.food} żywn. · ${d.price} złota</div><small>${d.info}</small></article>`).join('')}</div></details>`
 }
 if (session) refresh()
 else {

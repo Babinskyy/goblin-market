@@ -2,9 +2,11 @@
 // Each crop has a sample of the background at (2, 2).
 import {execFileSync} from 'node:child_process'
 
+// Optional argument: approved 1448 × 1086 character sheet.
 const units = {
-  warrior:'370x328+24+12', sapper:'360x328+430+12', witch:'406x337+794+3',
-  orc:'370x365+425+340', archer:'368x365+800+340',
+  warrior:'332x326+12+0', hob:'292x327+372+0', troll:'402x328+674+0',
+  rat:'350x245+1090+80', shaman:'348x279+4+371', scavenger:'329x277+694+373',
+  orc:'336x335+12+691', ogre:'446x340+1000+686',
 }
 const items = {
   blade:'150x148+38+764', armor:'148x148+222+764', poison:'150x148+402+764',
@@ -18,7 +20,7 @@ const icons = {
 
 function extract(sheet, crops, fuzz) {
   for (const [id, geometry] of Object.entries(crops)) {
-    const crop = [`docs/art-reference/${sheet}.png`, '-crop', geometry, '+repage']
+    const crop = [sheet, '-crop', geometry, '+repage']
     const bg = execFileSync('magick', [...crop, '-format', '%[pixel:p{2,2}]', 'info:']).toString()
     // Close gaps in dark outlines and remove isolated specks before softening the mask.
     execFileSync('magick', [...crop,
@@ -30,6 +32,9 @@ function extract(sheet, crops, fuzz) {
   }
 }
 
-extract('jednostki-i-przedmioty', units, '6%')
-extract('jednostki-i-przedmioty', items, '3%')
-extract('rekrutacja', icons, '3%')
+if (process.argv[2]) {
+  extract(process.argv[2], units, '5%')
+} else {
+  extract('docs/art-reference/jednostki-i-przedmioty.png', items, '3%')
+  extract('docs/art-reference/rekrutacja.png', icons, '3%')
+}

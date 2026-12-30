@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {randomBytes,randomUUID} from 'node:crypto'
 import {game,act,check,tick,view} from './game.js'
-import {rules} from './rules.js'
+import {rules,units} from './rules.js'
 
 const rooms=new Map()
 function join(room,name) {
@@ -31,7 +31,7 @@ function update(room,now) {
     rooms.delete(room.code)
     return
   }
-  if (g && !room.local) tick(g,now,connected)
+  if (g && (!room.local || g.phase==='Rozliczenie')) tick(g,now,connected)
 }
 setInterval(()=>{for (const room of rooms.values()) update(room,Date.now())},250).unref()
 
@@ -95,14 +95,14 @@ function api(a) {
 const files={
   '/avatars.png':'assets/avatars.png',
   '/setup.css':'setup.css','/setup.js':'setup.js','/logo.svg':'logo.svg',
-  '/intrigue.js':'intrigue.js',
+  '/intrigue.js':'intrigue.js','/replay.js':'replay.js','/replay.css':'replay.css',
   '/trade.js':'trade.js','/market.js':'market.js','/market.css':'market.css',
   ...Object.fromEntries([
-    'cook','shaman','hob','scavenger','troll','warrior','sapper','witch','orc','archer',
+    ...Object.keys(units),
     'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword',
   ].map(id=>['/'+id+'.png','assets/'+id+'.png'])),
-  '/rat.png':'assets/rat-v2.png','/ogre.png':'assets/ogre-v2.png',
   '/scene.png':'docs/art-reference/rekrutacja.png',
+  '/market-effects.svg':'assets/market-effects.svg',
   '/':'index.html','/client.js':'client.js','/rules.js':'rules.js','/style.css':'style.css'}
 export const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')

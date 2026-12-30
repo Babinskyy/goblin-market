@@ -23,7 +23,7 @@ function option(name,value,text,checked) {
 
 export function renderHome() {
   return frame(`<h1>Zdobądź największy prestiż w 8 rundach</h1>
-    <p>Zbuduj gang, zdobywaj kontrakty i przechytrz rywali na wyprawach.</p>
+    <p>Zbuduj gang, zbieraj łupy i przechytrz rywali na wyprawach.</p>
     <form id="setup">
       <div class="setup-options modes" role="group" aria-label="Tryb gry">
         ${modes.map(([id,text])=>option('mode',id,text,id==='local')).join('')}
@@ -38,7 +38,7 @@ export function renderHome() {
           <div id="names">${portraits.map((portrait,i)=>`<label>${portrait}
             <input name="player" aria-label="Gracz ${i+1}" maxlength="20" required value="Gracz ${i+1}"></label>`).join('')}
           </div>
-          <p>Przekazujcie sobie sterowanie. Bez limitu czasu.</p>
+          <p>Przekazujcie sobie sterowanie. Tylko rozliczenie ma limit czasu.</p>
         </fieldset>
         <fieldset id="remote">
           <label>Twoje imię<input name="nickname" maxlength="20" required autocomplete="nickname"></label>

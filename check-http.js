@@ -1,4 +1,4 @@
-import {rules} from './rules.js'
+import {rules,units} from './rules.js'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 
@@ -9,8 +9,8 @@ async function request(data) {
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/client.js','/intrigue.js','/setup.css','/setup.js','/logo.svg','/avatars.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/rat.png','/cook.png','/scene.png','/hob.png','/shaman.png','/scavenger.png','/ogre.png','/troll.png']) assert.ok((await fetch(url+path)).ok)
-for (const id of ['warrior','sapper','witch','orc','archer','blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
+for (const path of ['/','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
+for (const id of [...Object.keys(units),'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
   const response=await fetch(url+'/'+id+'.png')
   assert.equal(response.status,200,id)
   assert.equal(response.headers.get('content-type'),'image/png')
@@ -26,12 +26,14 @@ for (const local of [true,false]) for (const n of [2,3,4]) {
   }
   let {game:g,match}=await request({...host,kind:'state'})
   for(let i=0;i<400 && g.phase!=='Koniec';i++) {
-    if (!local && g.phase==='Intrygi') {
+    const lock=me=>({kind:'lock',orders:[{id:g.players[me].army[0].id,key:g.sites[0].key}],
+      boosts:g.players[me].stock[2]?[g.sites[0].key]:[]})
+    if (!local && g.phase==='Planowanie') {
       const results=await Promise.all(sessions.map((session,me)=>request({
         ...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,
-        cmd:{kind:'lock',orders:[{id:g.players[me].army[0].id,key:g.sites[0].key}]}
+        cmd:lock(me)
       })))
-      for (const {game} of results) assert.ok(game.players.every(p=>!('plan' in p)))
+      for (const {game} of results) assert.ok(game.players.every(p=>!('plan' in p) && !('boosts' in p)))
       const next=g.round===rules.rounds?'Koniec':'Rozliczenie'
       assert.equal(results.filter(r=>r.game.phase===next).length,1)
       g=(await request({...host,kind:'state'})).game
@@ -40,12 +42,18 @@ for (const local of [true,false]) for (const n of [2,3,4]) {
     }
     const me=g.actor
     const session=local?host:sessions[me]
-    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Intrygi:'lock',Rozliczenie:'next'}[g.phase]
-    const payload={...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,cmd:{kind,id:1,orders:[{id:g.players[me].army[0].id,key:g.sites[0].key}]}}
+    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Planowanie:'lock',Rozliczenie:'next'}[g.phase]
+    const cmd=kind==='lock'?lock(me):{kind,id:g.round%2?2:0}
+    if (kind==='pass') {
+      const recruit=g.market.find(u=>u && u.price<=g.players[me].stock[0])
+      if (recruit && g.players[me].army.length<rules.camp) Object.assign(cmd,{kind:'buy',id:recruit.id,price:recruit.price})
+    }
+    const payload={...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,cmd}
     g=(await request(payload)).game
     if (!i) assert.equal((await request(payload)).game.turn,g.turn)
   }
   assert.equal(g.phase,'Koniec')
   assert.equal(g.reports.length,8)
+  assert.ok(g.reports[0].players.every(p=>p.boosts.length===1 && p.metal===1))
   console.log(local?'local':'room',n,'players',g.round,'rounds')
 }

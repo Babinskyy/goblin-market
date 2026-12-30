@@ -1,22 +1,29 @@
-import {units,planStats,tasks,amounts,label,rules} from './rules.js'
+import {guard,sabotage,steal,planStats,tasks,amounts,label,rules} from './rules.js'
 
 export function resolve(g) {
   const lines=[],plans=[], attacks=[], guards=[], results=[], thefts=[]
+  const events=[], players=[], shields=[]
   for (const p of g.players) {
-    const {food,metal,scores}=planStats(g,p,p.plan)
+    const {food,metal,scores}=planStats(g,p,p.plan,p.boosts)
+    players.push({id:p.id,name:p.name,stock:[...p.stock],prestige:p.prestige,food,metal,
+      boosts:p.boosts||[],scores:{...scores},army:p.army.map(({id,type})=>({id,type,key:p.plan[id]}))})
     p.stock[1]-=food
     p.stock[2]-=metal
     results[p.id]=scores
-    guards[p.id]=0
+    guards[p.id]=[]
+    shields[p.id]={}
     const orders=[], options=tasks(g,p)
     for (const u of p.army) {
       const key=p.plan[u.id]
       if (!key) continue
       orders.push(label(u)+' → '+options.find(t=>t.key===key).name)
-      if (key==='guard') guards[p.id]+=units[u.type].talent==='guard'?2:1
+      if (key==='guard') guards[p.id].push(...Array(guard(u.type)).fill(u.id))
+      else if (Object.hasOwn(scores,key) && u.type==='troll') shields[p.id][key]=2
       else if (!Object.hasOwn(scores,key)) attacks.push({p,u,key})
     }
-    plans.push(p.name+' · '+(orders.join(', ')||'Pas')+' · koszt '+(amounts([0,food,metal])||'0'))
+    for (const s of g.sites) if (p.boosts?.includes(s.key)) orders.push('Wzmocnienie → '+s.name)
+    plans.push(p.name+' · '+(orders.join(', ')||'Pas')+' · koszt całego planu '+(amounts([0,food,metal])||'0'))
+    delete p.boosts
     delete p.plan
   }
   // Rotating initiative, then roster order. Stolen gold cannot be stolen again tonight.
@@ -24,42 +31,64 @@ export function resolve(g) {
     if (p.id!==id) continue
     const target=g.players[Number(key.at(-1))]
     const prefix=p.name+' → '+target.name+' · '
-    if (guards[target.id]>0) {
-      guards[target.id]--
-      lines.push(prefix+'warta zatrzymała '+label(u))
+    const attack={actor:id,target:target.id,unit:u.id}
+    if (guards[target.id].length) {
+      events.push({...attack,kind:'block',guard:guards[target.id].shift()})
+      lines.push(prefix+'warta blokuje '+(key.startsWith('steal')?'kradzież':'sabotaż')+' · '+label(u))
     } else if (key.startsWith('steal')) {
-      thefts.push({p,target,prefix,limit:units[u.type].talent==='steal'?3:1})
+      thefts.push({p,target,attack,prefix,limit:steal(u.type)})
     } else {
       const scores=results[target.id]
       const site=g.sites.reduce((a,b)=>scores[a.key]>=scores[b.key]?a:b)
-      const loss=Math.min(scores[site.key],units[u.type].talent==='sabotage'?4:2)
+      const damage=sabotage(u.type)
+      const blocked=Math.min(shields[target.id][site.key]||0,damage)
+      if (blocked) shields[target.id][site.key]-=blocked
+      const loss=Math.min(scores[site.key],damage-blocked)
+      events.push({...attack,kind:'sabotage',site:site.key,before:scores[site.key],blocked,loss})
       scores[site.key]-=loss
-      lines.push(prefix+(loss?'sabotaż · '+site.name+' −'+loss:'sabotaż bez celu'))
+      lines.push(prefix+(blocked?'troll blokuje '+blocked+' · ':'')+(loss?'sabotaż · '+site.name+' −'+loss:blocked?site.name:'sabotaż bez celu'))
     }
   }
   for (const s of g.sites) {
     const best=Math.max(...results.map(r=>r[s.key]))
     const top=g.players.filter(p=>results[p.id][s.key]===best)
+    const winner=best>=s.min && top.length===1?top[0].id:null
+    const salvage=players.map(p=>p.id===winner?0:p.army.filter(u=>u.type==='scavenger' && u.key===s.key).length)
+    events.push({kind:'site',site:s,scores:results.map(r=>r[s.key]),winner,salvage})
+    const participants=players.filter(p=>p.scores[s.key]>0)
+    if (!participants.length) {
+      lines.push(s.name+' · Nikt nie wysłał tu goblinów')
+      continue
+    }
     let outcome=best<s.min?'Za mało siły':'Remis · łup przepada'
-    if (best>=s.min && top.length===1) {
-      const p=top[0]
+    if (winner!==null) {
+      const p=g.players[winner]
       p.prestige+=s.points
       p.stock=p.stock.map((n,i)=>n+s.loot[i])
       outcome=p.name+' +'+s.points+' prestiżu · '+amounts(s.loot)
     }
-    lines.push(s.name+' ('+g.players.map(p=>p.name+' '+results[p.id][s.key]).join(', ')+') · '+outcome)
+    lines.push(s.name+' ('+participants.map(p=>p.name+' '+results[p.id][s.key]).join(', ')+') · '+outcome)
+    for (const p of g.players) if (salvage[p.id]) {
+      p.stock[2]+=salvage[p.id]
+      lines.push(p.name+' · Padlinożerca · +'+salvage[p.id]+' metalu')
+    }
   }
-  const gains=g.players.map(()=>0)
-  for (const {p,target,prefix,limit} of thefts) {
-    const amount=Math.min(limit,target.stock[0])
+  const gains=g.players.map(()=>0), stolen=g.players.map(()=>0)
+  for (const {p,target,attack,prefix,limit} of thefts) {
+    const remaining=rules.theftCap-stolen[target.id]
+    const amount=Math.min(limit,target.stock[0],remaining)
+    stolen[target.id]+=amount
+    events.push({...attack,kind:'theft',amount,capped:!remaining})
     target.stock[0]-=amount
     gains[p.id]+=amount
-    lines.push(prefix+'kradzież · '+amount+' złota')
+    lines.push(prefix+(remaining?'kradzież · '+amount+' złota':'wyczerpano limit kradzieży'))
   }
   for (const p of g.players) {
     p.stock[0]+=gains[p.id]
+    players[p.id].discard=Math.max(0,p.stock[1]-rules.foodCap)
     p.stock[1]=Math.min(p.stock[1],rules.foodCap)
+    players[p.id].end={stock:[...p.stock],prestige:p.prestige}
     p.ready=false
   }
-  g.reports.push({round:g.round,plans,lines})
+  g.reports.push({round:g.round,plans,lines,players,events})
 }

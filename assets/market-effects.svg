@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1672 941" width="1672" height="941">
+  <!-- Coordinates match the full scene.png, including the cropped HUD. -->
+  <style>
+    .lantern {opacity:.4;animation:brighten 9s ease-in-out infinite}
+    @keyframes brighten {
+      0%,65%,100% {opacity:.4}
+      80% {opacity:.62}
+    }
+    .flame {animation:burn 4s ease-in-out infinite}
+    .second {animation-duration:4.7s;animation-delay:-1.6s}
+    @keyframes burn {
+      0%,100% {transform:skewX(-3deg) scaleY(.96)}
+      45% {transform:skewX(3deg) scaleY(1.06)}
+      75% {transform:skewX(1deg) scaleY(1)}
+    }
+    .spark {animation:rise 3.6s linear infinite}
+    .small {animation-duration:4.5s;animation-delay:-2s}
+    @keyframes rise {
+      from {transform:translate(0,0);opacity:0}
+      25% {opacity:.7}
+      50% {transform:translate(12px,-55px);opacity:.6}
+      to {transform:translate(-5px,-108px);opacity:0}
+    }
+    .chain {animation:sway 4.8s ease-in-out infinite alternate}
+    .far {animation-duration:3.6s;animation-delay:-2.7s}
+    @keyframes sway {
+      from {transform:rotate(-3deg)}
+      to {transform:rotate(3deg)}
+    }
+  </style>
+  <defs>
+    <radialGradient id="glow">
+      <stop stop-color="#fff5a2" stop-opacity=".85"/>
+      <stop offset=".32" stop-color="#ffac19" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#ff5200" stop-opacity="0"/>
+    </radialGradient>
+    <g id="fire">
+      <path fill="#ff9414" d="M-25 0v-32h6v-11h7v17h9v-24h6v-14h7v20h6v29h7v15z"/>
+      <path fill="#ffdf32" d="M-21 0v-20h7v9h7v-14h10v-16h6v25h7v16z"/>
+      <path fill="#fffdb1" d="M-14 3v-10h8v-9h7v-7h6v16h7V3z"/>
+    </g>
+    <g id="hook" fill="none" stroke="#130c1b" stroke-width="13">
+      <path id="iron" d="M0 0v24M-10 21v14h20V21M-10 21H10M0 32v29h-6v5h-7v6h-4v26h5v6h8v4h12v-4h5v-6h3V84"/>
+      <use xlink:href="#iron" stroke="#9e788b" stroke-width="7"/>
+      <path stroke="#eac2bc" stroke-width="3" d="M-2 42v17h-6v5h-7v6h-4v24m12 12h13v-4h5v-6h3V85M-9 33H8"/>
+    </g>
+  </defs>
+
+  <g class="lantern">
+    <circle cx="843" cy="173" r="95" fill="url(#glow)"/>
+    <path fill="#fffbc2" d="M836 181v-11h4v-7h5v10h5v8z"/>
+  </g>
+  <g transform="translate(56 503)">
+    <use class="flame" xlink:href="#fire"/>
+    <circle opacity=".45" cy="-20" r="124" fill="url(#glow)"/>
+    <g fill="#ffce49"><rect class="spark" x="-26" y="-57" width="6" height="8"/><rect class="spark small" x="19" y="-65" width="5" height="6"/></g>
+  </g>
+  <g transform="translate(1629 503) scale(-1 1)">
+    <use class="flame second" xlink:href="#fire"/>
+    <circle opacity=".45" cy="-20" r="124" fill="url(#glow)"/>
+    <g fill="#ffce49"><rect class="spark small" x="-18" y="-63" width="6" height="8"/><rect class="spark" x="22" y="-44" width="5" height="6"/></g>
+  </g>
+
+  <!-- Cover only the stationary links and hooks below the awning. -->
+  <path fill="#0b0916" d="M160 112h35v58h4v54h-46v-49h7zM1416 117h26v56h8v50h-42v-38h8z"/>
+  <g transform="translate(178 110)"><use class="chain" xlink:href="#hook"/></g>
+  <g transform="translate(1429 115) scale(-1 .93)"><use class="chain far" xlink:href="#hook"/></g>
+</svg>

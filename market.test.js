@@ -16,13 +16,13 @@ function render(g,id=g.actor,selection,local=true) {
   })
   return {html,commands}
 }
-test('six cages, income choices and inspection before payout',()=>{
+test('one cage per player, income choices and inspection before payout',()=>{
   const g=game(['A','B'])
-  const u=g.market[4]
+  const u=g.market[1]
   const {html,commands}=render(g,g.actor,u.id)
   assert.ok(html.includes('data-phase="Taktyka"'))
   assert.match(html,/class="tactics active".*Wybierz taktykę.*class="sites".*class="scene"/s)
-  assert.equal(html.match(/data-unit=/g).length,6)
+  assert.equal(html.match(/data-unit=/g).length,2)
   assert.equal(html.match(/aria-pressed="true"/g).length,1)
   assert.ok(html.includes(units[u.type].info))
   assert.deepEqual(commands,jobs.map((_,id)=>({kind:'job',id})))
@@ -33,6 +33,13 @@ test('six cages, income choices and inspection before payout',()=>{
   assert.doesNotMatch(other.html,/tactics active/)
   assert.match(other.html,/Twoja taktyka · Handel z karawaną/)
   assert.match(other.html,/id="clock"/)
+})
+test('market explains discounts and expiry above the cages and keeps inspection short',()=>{
+  const g=game(['A','B'])
+  g.market[0].age=1
+  const {html}=render(g)
+  assert.match(html,/1 złota.*3 rundach.*znika z targu.*class="scene"/s)
+  assert.ok(html.includes('class="age">Na targu 2/3 rund</div>'))
 })
 test('queue shows a numbered portrait for each gang member, including duplicates',()=>{
   const g=game(['A','B'])
@@ -49,7 +56,7 @@ test('selected cage purchase, stale selection and turn change',()=>{
   const g=game(['A','B'])
   for (const id of g.order) act(g,id,{kind:'job',id:0})
   const me=g.actor
-  const u=g.market.findLast(v=>v.price<=8)
+  const u=g.market[0]
   const {commands}=render(g,me,u.id)
   assert.deepEqual(commands,[{kind:'buy',id:u.id,price:u.price},{kind:'pass'}])
   act(g,me,commands[0])
@@ -59,6 +66,9 @@ test('selected cage purchase, stale selection and turn change',()=>{
   assert.doesNotMatch(next.html,/class="tactics/)
   assert.ok(!next.html.includes('data-unit="'+u.id+'"'))
   assert.match(next.html,/aria-pressed="true"/)
+  assert.match(next.html,/Sprzedano/)
+  assert.equal(next.html.match(/data-unit=/g).length,1)
+  assert.equal(next.commands[0].id,g.market[1].id)
   g.players[g.actor].stock[0]=0
   assert.deepEqual(render(g).commands,[{kind:'pass'}])
   g.players[g.actor].army.length=rules.camp
@@ -67,21 +77,20 @@ test('selected cage purchase, stale selection and turn change',()=>{
 test('units, items and resources use individual RGBA images',()=>{
   for (const type of [...Object.keys(units),'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
     assert.ok(art(type).includes(`src="/${type}.png"`))
-    const file=['rat','ogre'].includes(type) ? type+'-v2' : type
-    const png=readFileSync(new URL(`./assets/${file}.png`,import.meta.url))
+    const png=readFileSync(new URL(`./assets/${type}.png`,import.meta.url))
     assert.equal(png.toString('ascii',1,4),'PNG')
     assert.equal(png[25],6,type)
   }
 })
 
-test('every unit has an illustration and last-round price information',()=>{
+test('every unit has an illustration and a last-round counter',()=>{
   const g=game(['A','B'])
   for (const type of Object.keys(units)) {
-    Object.assign(g.market[0],{type,age:2,price:units[type].min})
+    Object.assign(g.market[0],{type,age:2,price:units[type].price-2*rules.discount})
     const {html}=render(g)
     const cell=html.split('class="cell">')[1].split('class="rails"')[0]
     assert.ok(cell.includes(`src="/${type}.png"`))
-    assert.match(html,/Ostatnia szansa/)
+    assert.ok(html.includes('class="age">Na targu 3/3 rund</div>'))
     assert.ok(html.includes(units[type].info))
   }
 })
@@ -142,11 +151,12 @@ test('offer, bidding, reservations and seller choice',()=>{
 
 test('contextual help, private handoff, plan costs and shared final ranking',()=>{
   const g=game(['A','B']), room={local:true}
+  for (const p of g.players) p.army.push({id:++g.serial,type:'warrior'})
   const btn=text=>text
   for (let i=0;i<100;i++) {
     const v=view(g,g.actor)
     const html=g.phase==='Handel'?renderTrade(v,room,btn):
-      g.phase==='Intrygi'?planning(v,room,btn,{},false):
+      g.phase==='Planowanie'?planning(v,room,btn,{},false):
       ['Rozliczenie','Koniec'].includes(g.phase)?summary(v,room,btn):render(g).html
     assert.match(html,/id="help"/)
     assert.doesNotMatch(html+guide(v),/undefined|NaN/)
@@ -154,12 +164,12 @@ test('contextual help, private handoff, plan costs and shared final ranking',()=
       assert.match(html,/Wspólne zwycięstwo/)
       return
     }
-    if (g.phase==='Intrygi') {
+    if (g.phase==='Planowanie') {
       assert.doesNotMatch(planning(v,room,btn,{},true),/data-order/)
       assert.match(html,/data-order/)
       assert.equal(budget(v,{[v.players[v.me].army[0].id]:'guard'}).food,1)
     }
-    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Intrygi:'lock',Rozliczenie:'next'}[g.phase]
+    const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Planowanie:'lock',Rozliczenie:'next'}[g.phase]
     act(g,g.actor,{kind,id:0,orders:[]})
   }
   assert.fail('Expected final ranking')
@@ -168,26 +178,42 @@ test('contextual help, private handoff, plan costs and shared final ranking',()=
 test('planning cards show private assignments, costs, strengths and rival choices',()=>{
   const g=startTrade()
   for (const id of g.order) act(g,id,{kind:'ready'})
+  for (const p of g.players) p.army=[{id:++g.serial,type:'warrior'},{id:++g.serial,type:'warrior'}]
   const me=g.order[2], p=g.players[me], [first,second]=p.army
   const room={local:false,members:g.players.map(()=>({online:true}))}
-  const contract=g.sites.find(s=>s.key==='guild')
-  const plan={[first.id]:'guild',[second.id]:'guild'}
-  p.stock[2]=contract.metal-1
+  const site=g.sites.find(s=>s.metal)
+  const plan={[first.id]:site.key,[second.id]:site.key}
+  p.stock[2]=site.metal-1
   let disabled
   const html=planning(view(g,me),room,(_,cmd,invalid)=>{disabled=invalid;return ''},
     plan,false,null,null,second.id)
   assert.equal(disabled,true)
   assert.doesNotMatch(html,/<select|Kolejność/)
   assert.match(html,/Wszyscy planują jednocześnie/)
-  assert.ok(html.includes(`data-order="${second.id}" data-task="guild"`))
-  assert.ok(html.includes(`Koszt</b> · 1 żywności za tę postać + ${contract.metal} metalu raz za gang`))
-  assert.ok(html.includes(`Nagroda</b> · ★ ${contract.points} prestiżu`))
-  assert.match(html,/Siła gangu · 4/)
-  assert.equal(budget(view(g,me),plan).metal,contract.metal)
+  assert.ok(html.includes(`data-order="${second.id}" data-task="${site.key}"`))
+  assert.ok(html.includes(`Koszt</b> · 1 żywności za tę postać + ${site.metal} metalu raz za gang`))
+  assert.ok(html.includes(`Nagroda</b> · ★ ${site.points} prestiżu`))
+  assert.match(html,/Siła gangu · 6/)
+  assert.equal(budget(view(g,me),plan).metal,site.metal)
   assert.match(html,/bez kosztu/)
   assert.match(html,/Blokujesz 1 próbę/)
   assert.match(html,/Po podziale łupów/)
   assert.match(html,/najsilniejszym zadaniu/)
   for (const id of g.order) for (const key of ['steal','sabotage'])
     assert.equal(html.includes(`data-task="${key}${id}"`),id!==me)
+})
+
+test('planning shows current and predicted group strength and optional metal cost',()=>{
+  const g=startTrade()
+  for (const id of g.order) act(g,id,{kind:'ready'})
+  const p=g.players[g.actor], [s]=g.sites
+  p.army=[{type:'warrior',id:10},{type:'shaman',id:11}]
+  p.stock=[0,3,1]
+  const v=view(g,p.id), plan={10:s.key}
+  const html=planning(v,{local:true},text=>text,plan,false,null,null,11,[s.key])
+  assert.match(html,/Siła gangu · 4 → 9 po wysłaniu/)
+  assert.match(html,/Cofnij wzmocnienie/)
+  assert.match(html,/Metal 1\/1/)
+  assert.doesNotMatch(html+guide(v),/kontrakt/i)
+  assert.equal(budget(v,{...plan,11:s.key},[s.key]).scores[s.key],9)
 })

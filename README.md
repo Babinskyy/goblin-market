@@ -24,7 +24,7 @@ W trakcie gry możesz rozwinąć obóz rywala, żeby przeczytać opis jego zdoln
 
 ## Tajne cele osobiste
 
-Przed rozpoczęciem gry lokalnej lub utworzeniem pokoju zaznacz „Tajne cele osobiste”. Po wyborze przywódców każdy wybiera jeden z dwóch kontraktów według tych samych zasad. Karty się nie powtarzają. W pokoju postęp widzisz na swojej planszy, a na wspólnym komputerze dopiero po odsłonięciu własnego planu.
+Przed rozpoczęciem gry lokalnej lub utworzeniem pokoju zaznacz „Tajne cele osobiste”. Po wyborze przywódców każdy wybiera jeden z dwóch kontraktów według tych samych zasad. Karty się nie powtarzają. Cel i postęp znajdziesz obok zdolności przywódcy. Na wspólnym komputerze rozwiń „Tajny cel” podczas swojej tury i zwiń go przed przekazaniem sterowania. Przy zmianie gracza podgląd zamyka się automatycznie. Po odsłonięciu planu cel jest od razu widoczny.
 
 | Kontrakt | Warunek | Prestiż |
 | --- | --- | --- |

@@ -352,7 +352,7 @@ export function view(g,me,local=false) {
   if (pairs && !players[me].ready) publicState.choices=pairs[me]
   return {...publicState,me,players:players.map(({plan,boosts,protect,...p})=>{
     if (g.phase==='Przywódcy' && p.id!==me) delete p.leader
-    if (g.phase!=='Koniec' && (p.id!==me || (local && g.phase!=='Planowanie'))) delete p.contract
+    if (g.phase!=='Koniec' && (p.id!==me || (local && g.phase==='Rozliczenie'))) delete p.contract
     return p
   })}
 }

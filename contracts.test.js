@@ -2,10 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {game,act,tick,view} from './game.js'
 import {contracts,recordCamp,recordRound,scoreContracts} from './contracts.js'
-import {chooseLeader} from './market.js'
+import {chooseLeader,renderMarket} from './market.js'
 import {planning} from './intrigue.js'
 import {summary} from './replay.js'
-import {rules} from './rules.js'
+import {leaders,rules} from './rules.js'
 
 function draft(n=4) {
   const g=game(['Ada','Ola','Jan','Ewa'].slice(0,n),0,true)
@@ -34,8 +34,42 @@ test('contracts use a separate private draft and a fresh deadline',()=>{
   assert.equal(g.phase,'Taktyka')
   assert.deepEqual(g.players.map(p=>p.contract.id),pairs.map((pair,i)=>pair[i===0?1:0]))
   assert.equal(view(g,1).players[0].contract,undefined)
-  assert.ok(view(g,0,true).players.every(p=>!p.contract))
+  assert.ok(view(g,0,true).players.slice(1).every(p=>!p.contract))
   assert.ok(!draft(2).pairs.flat().includes('merchant'))
+})
+
+test('contract choices show the current player’s leader and ability above both cards',()=>{
+  const state=view(draft(),2)
+  const leader=leaders[state.players[2].leader]
+  assert.doesNotMatch(chooseLeader(state,{local:true},btn,true),/class="chief"/)
+  for (const local of [true,false]) {
+    const html=chooseLeader(state,{local},btn,false)
+    const header=html.split('<div class="candidates">')[0]
+    assert.match(header,/class="chief"/)
+    assert.ok(header.includes(leader.name))
+    assert.ok(header.includes(leader.info))
+  }
+})
+
+test('goal sits next to leader, with a separate closed preview for each local turn',()=>{
+  const g=draft(2)
+  tick(g,g.until,g.order)
+  const members=g.players.map(()=>({online:true}))
+  const market=local=>renderMarket(view(g,g.actor,local),{local,members},null,btn)
+  const p=g.players[g.actor]
+  const online=market(false).split('class="player-info"')[1].split('class="tactics')[0]
+  assert.ok(online.includes(leaders[p.leader].info))
+  assert.ok(online.includes(contracts[p.contract.id].info))
+  assert.doesNotMatch(online,/details id="goal-/)
+  const local=market(true)
+  const preview=`<details id="goal-${g.turn}-${p.id}">`
+  assert.ok(local.includes(preview))
+  assert.ok(local.includes(contracts[p.contract.id].info))
+  act(g,p.id,{kind:'job',id:0})
+  assert.ok(!market(true).includes(preview))
+  assert.ok(!market(true).includes(contracts[p.contract.id].info))
+  g.phase='Rozliczenie'
+  assert.ok(view(g,g.actor,true).players.every(p=>!p.contract))
 })
 
 test('handoff conceals goals, final balance reveals and scores them only once',()=>{

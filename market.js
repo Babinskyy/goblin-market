@@ -82,23 +82,36 @@ export function siteDetails(s,food) {
     <span class="expense"><b>Koszt</b> · ${cost}${s.metal?' + '+s.metal+' metalu raz za gang':''}</span>
     <span class="reward"><b>Nagroda</b> · ★ ${s.points} prestiżu · ${amounts(s.loot)}</span>`
 }
-export function contractStatus(p) {
+function contractStatus(p) {
   const c=p.contract
-  if (!c) return ''
   const d=contracts[c.id]
   const status=c.failed?'Cel nieosiągalny':c.progress>=d.goal?'Cel wykonany':
     c.id==='watch'?'Bez strat':c.progress+'/'+d.goal
   return `<div class="chief-info"><span><b>Tajny cel · ${d.name} · +${d.points} ★</b> · ${d.info} <strong>${status}</strong></span></div>`
 }
-export function renderBoard(g,room,turn,hint,content,showSites=true,beforeSites='') {
+function leaderInfo(p) {
+  if (!p.leader) return ''
+  const leader=leaders[p.leader]
+  return `<div class="chief-info">${avatar(p.leader)}<span><b>${leader.name}</b> · ${leader.info}
+    ${p.wardUsed?'Ochrona wykorzystana.':''}</span></div>`
+}
+function playerInfo(g,room,hidden) {
+  const p=g.players[g.me], leader=leaderInfo(p)
+  if (!p.contract || hidden || g.phase==='Koniec' || (room.local && g.phase==='Rozliczenie')) return leader
+  const goal=contractStatus(p)
+  const privateTurn=room.local && g.phase!=='Planowanie'
+  return `<div class="player-info">${leader}
+    ${privateTurn?`<details id="goal-${g.turn}-${p.id}">
+      <summary>Tajny cel · ${p.name}</summary>${goal}</details>`:goal}
+  </div>`
+}
+export function renderBoard(g,room,turn,hint,content,showSites=true,beforeSites='',hidden=false) {
   const p=g.players[g.me]
   return `<div class="market">
     <div class="hud"><b>Runda ${g.round}/${rules.rounds}</b><h1>${g.phase} <button type="button" id="help" aria-label="Ściąga na tę fazę" title="Co teraz zrobić?">?</button></h1>${stock(p.stock)}</div>
     <div class="turn-line"><strong>${turn}</strong><span>${hint}</span>
       ${room.local||g.phase==='Koniec'||g.phase==='Rozliczenie'?'':'<b id="clock"></b>'}</div>
-    ${p.leader?`<div class="chief-info">${avatar(p.leader)}<span><b>${leaders[p.leader].name}</b> · ${leaders[p.leader].info}
-      ${p.wardUsed?'Ochrona wykorzystana.':''}</span></div>`:''}
-    ${!room.local && g.phase!=='Koniec'?contractStatus(p):''}
+    ${playerInfo(g,room,hidden)}
     ${beforeSites}
     <div class="notice">${g.event}${g.tradeBonusPaid?' Premia została już wypłacona.':''}</div>
     ${showSites?`<div class="sites">${g.sites.map(s=>`<article>${siteDetails(s)}</article>`).join('')}</div>`:''}
@@ -123,6 +136,7 @@ export function chooseLeader(g,room,btn,hidden,reveal) {
     <h1>${p.name} · ${title}</h1>
     <p>${p.ready?'Czekamy na pozostałe gangi.':'Wybierz jedną z dwóch kart na całą grę.'}
     ${room.local?'':`Gotowi · ${g.players.filter(v=>v.ready).length}/${g.players.length} · <b id="clock"></b>`}</p>
+    ${secret?leaderInfo(p):''}
     <div class="candidates">${(p.ready?[secret?p.contract.id:p.leader]:g.choices).map(id=>{
       const d=secret?contracts[id]:leaders[id]
       return `<article>${secret?art(d.art):avatar(id)}<h2>${d.name}</h2>

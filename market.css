@@ -333,12 +333,22 @@ details[open] .camp-size:before {content:'▾ '}
 }
 .draft {max-width:780px;margin:5vh auto;text-align:center;overflow-wrap:anywhere;box-shadow:var(--frame)}
 .draft h1,.draft h2,.chief-info b {color:var(--gold)}
+.draft .chief-info {max-width:692px;margin:16px auto;text-align:left;padding:10px;border:1px solid var(--edge)}
+.draft .chief-info .chief {width:56px}
 .candidates {display:flex;justify-content:center;gap:12px;margin:20px auto}
 .candidates article {display:flex;flex-direction:column;align-items:center;flex:1;max-width:340px;padding:16px}
 .candidates .art {width:min(100%,140px);height:140px;object-fit:contain;image-rendering:pixelated}
 .candidates .chief {width:min(100%,210px);margin-bottom:14px}
 .candidates button {margin-top:auto;width:100%;padding:12px}
 .chief-info {display:flex;align-items:center;gap:10px;margin:10px 0}
+.player-info {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+.player-info > * {margin:0;padding:8px 12px;border:1px solid var(--edge);background:#211525;overflow-wrap:anywhere}
+.player-info > :last-child {border-color:#b48443;background:#30202a}
+.player-info summary {color:var(--gold);padding:10px 0}
+.player-info strong {white-space:nowrap;color:var(--gold)}
+@media(max-width:720px) {
+  .player-info {grid-template-columns:1fr;gap:6px}
+}
 .queue .chief-info {grid-column:1/-1;font-size:13px;margin:3px 0}
 .queue p {padding:0 10px;font-size:13px}
 @media(max-width:560px) {

@@ -1,4 +1,4 @@
-import {contractStatus,renderBoard,art,siteDetails} from './market.js'
+import {renderBoard,art,siteDetails} from './market.js'
 import {foodCost,boostPower,label,units,tasks,planStats,guard,steal,sabotage,rules} from './rules.js'
 
 export function guide(g) {
@@ -58,13 +58,13 @@ function taskCards(g,u,plan,scores,boosts) {
 export function planning(g,room,btn,plan,hidden,reveal,submitOrders,selectedUnit,boosts=[],protect=false,toggleProtection) {
   const p=g.players[g.me], options=tasks(g,p)
   const hint=room.local?'Plany zostaną ujawnione razem.':'Wszyscy planują jednocześnie. Plany ujawnimy po zatwierdzeniu przez wszystkich lub po upływie czasu.'
-  const board=(content,showSites)=>renderBoard(g,room,p.name,hint,content,showSites)
+  const board=(content,showSites)=>renderBoard(g,room,p.name,hint,content,showSites,'',hidden)
   if (p.ready) return board('<section>Plan zamknięty. Czekamy na pozostałe gangi.</section>')
   if (hidden) return board(`<section class="handoff"><h2>Przekaż sterowanie · ${p.name}</h2>
     ${btn('Pokaż moje zadania',reveal,false,true)}</section>`)
   const cost=budget(g,plan,boosts)
   const selected=p.army.find(u=>u.id===selectedUnit)??p.army[0]
-  return board(`${room.local?contractStatus(p):''}<div class="orders">
+  return board(`<div class="orders">
     ${p.leader==='red' && !p.usedRound?btn('Wymień 2 złota na 1 metal',{kind:'convert'},p.stock[0]<2):''}
     ${p.leader==='witch' && !p.wardUsed?btn(protect?'Ochrona włączona · Wyłącz':'Włącz ochronę przed sabotażem',toggleProtection,false,protect):''}
     ${selected?`<h3>Wybierz postać, a potem jej zadanie</h3>

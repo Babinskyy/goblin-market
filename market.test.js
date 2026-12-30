@@ -2,9 +2,10 @@ import {planning,summary,guide,budget} from './intrigue.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {baseGame} from './fixtures.js'
 import {game,act,view} from './game.js'
 import {jobs,units,rules} from './rules.js'
-import {art,renderMarket} from './market.js'
+import {art,chooseLeader,renderMarket} from './market.js'
 import {renderTrade,preview} from './trade.js'
 
 function render(g,id=g.actor,selection,local=true) {
@@ -17,7 +18,7 @@ function render(g,id=g.actor,selection,local=true) {
   return {html,commands}
 }
 test('one cage per player, income choices and inspection before payout',()=>{
-  const g=game(['A','B'])
+  const g=baseGame(['A','B'])
   const u=g.market[1]
   const {html,commands}=render(g,g.actor,u.id)
   assert.ok(html.includes('data-phase="Taktyka"'))
@@ -35,14 +36,14 @@ test('one cage per player, income choices and inspection before payout',()=>{
   assert.match(other.html,/id="clock"/)
 })
 test('market explains discounts and expiry above the cages and keeps inspection short',()=>{
-  const g=game(['A','B'])
+  const g=baseGame(['A','B'])
   g.market[0].age=1
   const {html}=render(g)
   assert.match(html,/1 złota.*3 rundach.*znika z targu.*class="scene"/s)
   assert.ok(html.includes('class="age">Na targu 2/3 rund</div>'))
 })
 test('queue shows a numbered portrait for each gang member, including duplicates',()=>{
-  const g=game(['A','B'])
+  const g=baseGame(['A','B'])
   g.players[0].army=[{type:'warrior',id:3},{type:'warrior',id:4},{type:'rat',id:15}]
   g.players[1].army=[]
   const {html}=render(g)
@@ -53,7 +54,7 @@ test('queue shows a numbered portrait for each gang member, including duplicates
   assert.match(html,/class="camp-portraits">Pusty obóz/)
 })
 test('selected cage purchase, stale selection and turn change',()=>{
-  const g=game(['A','B'])
+  const g=baseGame(['A','B'])
   for (const id of g.order) act(g,id,{kind:'job',id:0})
   const me=g.actor
   const u=g.market[0]
@@ -84,8 +85,8 @@ test('units, items and resources use individual RGBA images',()=>{
 })
 
 test('every unit has an illustration and a last-round counter',()=>{
-  const g=game(['A','B'])
-  for (const type of Object.keys(units)) {
+  const g=baseGame(['A','B'])
+  for (const type of Object.keys(units)) if (units[type].count) {
     Object.assign(g.market[0],{type,age:2,price:units[type].price-2*rules.discount})
     const {html}=render(g)
     const cell=html.split('class="cell">')[1].split('class="rails"')[0]
@@ -106,7 +107,7 @@ function tradeView(g,id,local=true) {
   return {html,actions}
 }
 function startTrade() {
-  const g=game(['A','B','C'])
+  const g=baseGame(['A','B','C'])
   for (const id of g.order) act(g,id,{kind:'job',id:0})
   for (const id of g.order) act(g,id,{kind:'pass'})
   return g
@@ -150,7 +151,7 @@ test('offer, bidding, reservations and seller choice',()=>{
 })
 
 test('contextual help, private handoff, plan costs and shared final ranking',()=>{
-  const g=game(['A','B']), room={local:true}
+  const g=baseGame(['A','B']), room={local:true}
   for (const p of g.players) p.army.push({id:++g.serial,type:'warrior'})
   const btn=text=>text
   for (let i=0;i<100;i++) {
@@ -216,4 +217,21 @@ test('planning shows current and predicted group strength and optional metal cos
   assert.match(html,/Metal 1\/1/)
   assert.doesNotMatch(html+guide(v),/kontrakt/i)
   assert.equal(budget(v,{...plan,11:s.key},[s.key]).scores[s.key],9)
+})
+
+test('leader cards are hidden at handoff and replaced by one locked portrait',()=>{
+  const g=game(['A','B']), me=g.actor, room={local:true}
+  const actions=[]
+  const btn=(text,cmd)=>{actions.push(cmd);return text}
+  const state=view(g,me)
+  assert.doesNotMatch(chooseLeader(state,room,btn,true,()=>{}),/class="chief"/)
+  actions.length=0
+  const html=chooseLeader(state,room,btn,false)
+  assert.equal(html.match(/class="chief"/g).length,2)
+  assert.deepEqual(actions,state.choices.map(id=>({kind:'leader',id})))
+  act(g,me,actions[1])
+  actions.length=0
+  const waiting=chooseLeader(view(g,me),{local:false},btn,false)
+  assert.equal(waiting.match(/class="chief"/g).length,1)
+  assert.equal(actions.length,0)
 })

@@ -1,5 +1,5 @@
 import {art,renderBoard} from './market.js'
-import {amounts,label,resources,rules,talentBonus,tasks,units} from './rules.js'
+import {boostPower,amounts,label,resources,rules,talentBonus,tasks,units} from './rules.js'
 
 const stages={plans:'Plany',block:'Warta',sabotage:'Sabotaż',site:'Wyprawy',theft:'Kradzież',result:'Wynik'}
 const sites=r=>r.events.filter(e=>e.kind==='site').map(e=>e.site)
@@ -20,7 +20,7 @@ export function frame(r,index) {
     }
     if (e.kind==='theft') {
       players[e.target].stock[0]-=e.amount
-      players[e.actor].stock[0]+=e.amount
+      players[e.actor].stock[0]+=e.amount+(e.bonus||0)
     }
     if (e.kind==='result') for (const p of players) Object.assign(p,p.end)
   }
@@ -30,7 +30,7 @@ export function frame(r,index) {
 function strength(p,key,score) {
   const assigned=p.army.filter(u=>u.key===key)
   const base=assigned.reduce((sum,u)=>sum+units[u.type].power,0)
-  const boost=p.boosts.includes(key)?rules.boost:0
+  const boost=p.boosts.includes(key)?boostPower(p):0
   const bonus=p.scores[key]-base-boost, loss=p.scores[key]-score
   return `${base} siły bazowej${bonus?' + '+bonus+' za talent':''}${boost?' + '+boost+' za metal':''}${loss?' − '+loss+' za sabotaż':''} = ${score} siły`
 }
@@ -64,7 +64,8 @@ function attack(r,e,me) {
   const u=from.army.find(v=>v.id===e.unit), guard=to.army.find(v=>v.id===e.guard)
   const theft=u.key.startsWith('steal')
   let result
-  if (guard) result=label(guard)+' blokuje '+(theft?'kradzież':'sabotaż')
+  if (e.cancelled) result='Stary Wiedźmiarz anuluje sabotaż'
+  else if (guard) result=label(guard)+' blokuje '+(theft?'kradzież':'sabotaż')
   else if (theft) result=e.amount?`${to.name} −${e.amount} → ${from.name} +${e.amount} złota`:e.capped?'Gang stracił już maksymalną kwotę w tej rundzie':'Brak złota do kradzieży'
   else result=(e.blocked?`Troll blokuje ${e.blocked} siły sabotażu. `:'')+(e.loss?`${sites(r).find(s=>s.key===e.site).name} · ${to.name} traci ${e.loss} siły
     <div class="meter" style="--before:100%;--after:${100*(e.before-e.loss)/e.before}%"></div>
@@ -73,7 +74,7 @@ function attack(r,e,me) {
     <div>${portrait(u)}<b>${name(from,me)}</b><small>${label(u)}</small></div>
     <div>${art(guard?'armor':theft?'coin':'poison')}${guard?'Blokada':theft?'←':'→'}</div>
     <div>${guard?portrait(guard):art(theft?'gold':'sword')}<b>${name(to,me)}</b></div></div>
-    <div class="verdict">${result}</div>`
+    <div class="verdict">${result}${e.bonus?' · Szczurzy Król +1 złota z banku':''}</div>`
 }
 
 function contest(r,e,me) {

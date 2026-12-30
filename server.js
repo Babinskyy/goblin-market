@@ -93,6 +93,7 @@ function api(a) {
     game:room.g && view(room.g,seat(room,index))}
 }
 const files={
+  '/street-leaders.png':'assets/leaders.png',
   '/avatars.png':'assets/avatars.png',
   '/setup.css':'setup.css','/setup.js':'setup.js','/logo.svg':'logo.svg',
   '/intrigue.js':'intrigue.js','/replay.js':'replay.js','/replay.css':'replay.css',

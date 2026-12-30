@@ -2,7 +2,7 @@ import {summary,report,replay} from './replay.js'
 import {planning,guide} from './intrigue.js'
 import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
 import {renderTrade,preview} from './trade.js'
-import {renderMarket} from './market.js'
+import {chooseLeader,renderMarket} from './market.js'
 import {units,resources,rules} from './rules.js'
 
 const $=s=>document.querySelector(s)
@@ -14,7 +14,7 @@ const btn=(text,action,disabled=false,primary=false)=>{
   return `<button data-action="${i}" ${disabled?'disabled':''} class="${primary?'primary':''}">${text}</button>`
 }
 const error=text=>$('#error').textContent=text
-let selectedUnit,plan={},boosts=[],hidden=false
+let protect=false,selectedUnit,plan={},boosts=[],hidden=false
 let playback,recording
 const archive=$('#archive')
 function startReplay(r) {
@@ -186,6 +186,7 @@ async function refresh(data={kind:'state'}) {
     if (!same) {
       selectedUnit=undefined
       hidden=state.local
+      protect=false
       plan={}
       boosts=[]
       $('#cheat').close()
@@ -238,19 +239,21 @@ function pack(key) {
 }
 function submitOrders(plan) {
   const orders=Object.entries(plan).map(([id,key])=>({id:Number(id),key}))
-  send({kind:'lock',orders,boosts})
+  send({kind:'lock',orders,boosts,protect})
 }
 function play() {
+  const reveal=()=>{hidden=false;redraw()}
+  if (g.phase==='Przywódcy') return chooseLeader(g,room,btn,hidden,reveal)
   const board=g.phase==='Handel'?renderTrade(g,room,btn,submitTrade):
     isMarket()?renderMarket(g,room,selectedUnit,btn):
-    g.phase==='Planowanie'?planning(g,room,btn,plan,hidden,()=>{hidden=false;redraw()},submitOrders,selectedUnit,boosts):
+    g.phase==='Planowanie'?planning(g,room,btn,plan,hidden,reveal,submitOrders,selectedUnit,boosts,protect,()=>{protect=!protect;redraw()}):
     summary(g,room,btn,playback)
   return `${board}
     ${g.reports.filter(r=>r.round<g.round).reverse().map(r=>`<details id="report${r.round}"><summary>Raport · runda ${r.round}</summary>${report(r)}</details>`).join('')}
     <details id="history"><summary>Historia rund i transakcji</summary><div class="log">${[...g.history].reverse().map(e=>'R'+e.round+' · '+e.text).join('\n')}</div></details>
     <details id="guide"><summary>Zasady i jednostki</summary>
     ${guide(g)}
-    <div class="grid">${Object.values(units).map(d=>`<article><b>${d.name}</b><div>${d.power} siły · ${d.food} żywn. · ${d.price} złota</div><small>${d.info}</small></article>`).join('')}</div></details>`
+    <div class="grid">${Object.values(units).map(d=>`<article><b>${d.name}</b><div>${d.power} siły · ${d.food} żywn. · ${d.count?d.price+' złota':'na start'}</div><small>${d.info}</small></article>`).join('')}</div></details>`
 }
 if (session) refresh()
 else {

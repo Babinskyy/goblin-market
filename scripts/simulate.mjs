@@ -1,7 +1,7 @@
 // Run with node scripts/simulate.mjs [games per player count].
 // Compare shopping habits with the same simple planning policy, without player trades.
 import {game,act} from '../game.js'
-import {planStats,rules,units} from '../rules.js'
+import {recruitPrice,planStats,rules,units} from '../rules.js'
 
 function chooseJob(p) {
   const [,food,metal]=p.stock
@@ -13,9 +13,9 @@ function chooseJob(p) {
 }
 
 function shop(g,p) {
-  const options=g.market.filter(u=>u && u.price<=p.stock[0]).sort((a,b)=>a.price-b.price)
+  const options=g.market.filter(u=>u && recruitPrice(g,p,u)<=p.stock[0]).sort((a,b)=>a.price-b.price)
   if (!options.length || p.army.length===rules.camp) return
-  if (!p.army.length) return options.find(u=>u.type==='warrior'||u.type==='scavenger')||options[0]
+  if (p.army.every(u=>u.type==='servant')) return options.find(u=>u.type==='warrior'||u.type==='scavenger')||options[0]
   if (p.name==='Tanie') return options[0]
   const best=options.at(-1)
   if (p.name==='Drogie' && g.round<rules.rounds-1) return options.findLast(u=>units[u.type].price>=12)
@@ -59,12 +59,16 @@ for (const n of [2,3,4]) {
     const second=[]
     while (g.phase!=='Koniec') {
       const p=g.players[g.actor]
-      if (g.phase==='Taktyka') act(g,p.id,{kind:'job',id:chooseJob(p)})
+      if (g.phase==='Przywódcy') act(g,p.id,{kind:'leader',id:g.pairs[p.id][0]})
+      else if (g.phase==='Taktyka') act(g,p.id,{kind:'job',id:chooseJob(p)})
       else if (g.phase==='Rekrutacja') {
         const u=shop(g,p)
-        if (u && p.army.length===1) second[p.id]=g.round
-        act(g,p.id,u?{kind:'buy',id:u.id,price:u.price}:{kind:'pass'})
-      } else if (g.phase==='Planowanie') act(g,p.id,plan(g,p))
+        if (u && p.army.length===2) second[p.id]=g.round
+        act(g,p.id,u?{kind:'buy',id:u.id,price:recruitPrice(g,p,u)}:{kind:'pass'})
+      } else if (g.phase==='Planowanie') {
+        if (p.leader==='red' && p.stock[0]>=2 && !p.stock[2]) act(g,p.id,{kind:'convert'})
+        act(g,p.id,{...plan(g,p),protect:p.leader==='witch'})
+      }
       else act(g,p.id,{kind:g.phase==='Handel'?'ready':'next'})
     }
     for (const p of g.players) {

@@ -1,4 +1,4 @@
-import {amounts, jobs, label, resources, rules, units} from './rules.js'
+import {leaders,recruitPrice,income,amounts, jobs, label, resources, rules, units} from './rules.js'
 
 export function art(type) {
   return `<img class="art ${type}" src="/${type}.png" alt="">`
@@ -21,7 +21,9 @@ function queue(g,room) {
       <summary><span class="owner">${v.name}${!room.local&&g.me===id?' (Ty)':''}</span>
       <span class="health">★ ${v.prestige}</span>
       <span class="condition">${current?'▶ ':''}${status}${!room.local&&!room.members[id].online?' · offline':''}</span>
+      ${v.leader?`<span class="chief-info">${avatar(v.leader)}${leaders[v.leader].name}</span>`:''}
       ${stock(v.stock)}<span class="camp-size">Obóz ${v.army.length}/${rules.camp}</span></summary>
+      ${v.leader?`<p>${leaders[v.leader].info}</p>`:''}
       <div class="camp-portraits">${v.army.map(u=>`
         <span title="${label(u)}">${art(u.type)}<span class="sr">${units[u.type].name} </span>#${u.id}</span>
       `).join('')||'Pusty obóz'}</div></details>`
@@ -33,7 +35,7 @@ function cage(u,selected) {
   const d=units[u.type]
   return `<button class="cage" data-unit="${u.id}" aria-pressed="${selected}" aria-label="${label(u)}, ${u.price} złota">
     <span class="cell">${art(u.type)}<span class="rails"></span>
-      <span class="tag">${u.age&&d.price>u.price?`<s>${d.price}</s>`:''}${art('coin')}${u.price}</span>
+      <span class="tag">${d.price>u.price?`<s>${d.price}</s>`:''}${art('coin')}${u.price}</span>
     </span><span class="unit-name">${d.name}</span></button>`
 }
 function inspection(g,u,btn) {
@@ -52,9 +54,9 @@ function tactics(g,btn) {
   const p=g.players[g.me]
   const titles=['Handel z karawaną','Polowanie','Zbieranie złomu']
   return `<div class="tactics${g.actor===g.me?' active':''}"><div class="prompt"><h2>${p.job!==null?'Twoja taktyka · '+titles[p.job]:g.actor===g.me?'Wybierz taktykę na tę rundę':'Wybór taktyki'}</h2>
-    <span>${g.round===1?`Na start masz ${rules.startGold} złota i pusty obóz. `:''}Wypłata po wyborze wszystkich graczy.</span></div>
-    <div class="choices">${jobs.map(([,income],id)=>btn(
-      `${art(['gold','food','metal'][id])}<span>${titles[id]}${stock(income,id)}</span>`,
+    <span>${g.round===1?`Na start masz ${rules.startGold} złota i darmowego goblina sługę. `:''}Wypłata po wyborze wszystkich graczy.</span></div>
+    <div class="choices">${jobs.map((_,id)=>btn(
+      `${art(['gold','food','metal'][id])}<span>${titles[id]}${stock(income(p,id),id)}</span>`,
       {kind:'job',id},g.actor!==g.me,p.job===id)).join('')}</div></div>`
 }
 export function renderMarket(g,room,selected,btn) {
@@ -63,11 +65,12 @@ export function renderMarket(g,room,selected,btn) {
   const hint=choosing
     ? mine?'Kliknij jedną z trzech kart, żeby wybrać dochód.':'Trwa wybór taktyki.'
     : 'Kup jedną postać albo zachowaj złoto na później.'
-  const u=g.market.find(v=>v && v.id===selected) || g.market.find(Boolean)
+  const market=g.market.map(u=>u && {...u,price:recruitPrice(g,g.players[g.me],u)})
+  const u=market.find(v=>v && v.id===selected) || market.find(Boolean)
   return renderBoard(g,room,`${mine?'Twój ruch':'Ruch'} · ${g.players[g.actor].name}`,
     hint,
     `<div class="market-rule">Puste klatki zapełnią się w następnej rundzie. Co rundę cena postaci spada o <b>${rules.discount} złota</b>. Po <b>${rules.lifetime} rundach</b> znika z targu.</div>
-      <div class="scene" data-phase="${g.phase}" style="--cages:${g.market.length}">${g.market.map(v=>cage(v,v===u)).join('')}</div>
+      <div class="scene" data-phase="${g.phase}" style="--cages:${g.market.length}">${market.map(v=>cage(v,v===u)).join('')}</div>
       ${inspection(g,u,btn)}`,
     true,choosing?tactics(g,btn):'')
 }
@@ -84,6 +87,8 @@ export function renderBoard(g,room,turn,hint,content,showSites=true,beforeSites=
     <div class="hud"><b>Runda ${g.round}/${rules.rounds}</b><h1>${g.phase} <button type="button" id="help" aria-label="Ściąga na tę fazę" title="Co teraz zrobić?">?</button></h1>${stock(p.stock)}</div>
     <div class="turn-line"><strong>${turn}</strong><span>${hint}</span>
       ${room.local||g.phase==='Koniec'||g.phase==='Rozliczenie'?'':'<b id="clock"></b>'}</div>
+    ${p.leader?`<div class="chief-info">${avatar(p.leader)}<span><b>${leaders[p.leader].name}</b> · ${leaders[p.leader].info}
+      ${p.wardUsed?'Ochrona wykorzystana.':''}</span></div>`:''}
     ${beforeSites}
     <div class="notice">${g.event}</div>
     ${showSites?`<div class="sites">${g.sites.map(s=>`<article>${siteDetails(s)}</article>`).join('')}</div>`:''}
@@ -91,4 +96,25 @@ export function renderBoard(g,room,turn,hint,content,showSites=true,beforeSites=
     <details id="my-camp"><summary>Twój obóz · ${p.name} · ${p.army.length}/${rules.camp}</summary>
       <div class="roster">${p.army.map(v=>`<div>${art(v.type)}${label(v)}</div>`).join('')||'Pusty obóz'}</div></details>
     </div>`
+}
+
+function avatar(id) {
+  const {avatar:n}=leaders[id]
+  return `<span aria-hidden="true" class="chief" style="background-image:url(/${n>4?'street-leaders':'avatars'}.png);background-position:${n%2?'left':'right'} ${(n-1)%4<2?'top':'bottom'}"></span>`
+}
+export function chooseLeader(g,room,btn,hidden,reveal) {
+  const p=g.players[g.me]
+  if (hidden) return `<section class="draft"><h1>Przekaż sterowanie · ${p.name}</h1>
+    ${btn('Pokaż moich przywódców',reveal,false,true)}</section>`
+  return `<section class="draft">
+    <h1>${p.name} · ${p.ready?'Twój przywódca':'Wybierz przywódcę'}</h1>
+    <p>${p.ready?'Czekamy na pozostałe gangi.':'Wybierz jedną z dwóch kart na całą grę.'}
+    ${room.local?'':`Gotowi · ${g.players.filter(v=>v.ready).length}/${g.players.length} · <b id="clock"></b>`}</p>
+    <div class="candidates">${(p.ready?[p.leader]:g.choices).map(id=>{
+      const d=leaders[id]
+      return `<article>${avatar(id)}<h2>${d.name}</h2><p>${d.info}</p>
+        ${p.ready?'':btn('Wybierz · '+d.name,{kind:'leader',id},false,true)}</article>`
+    }).join('')}</div>
+    ${room.local||p.ready?'':'<small>Po upływie czasu zostanie wybrana pierwsza karta.</small>'}
+  </section>`
 }

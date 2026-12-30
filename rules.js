@@ -22,6 +22,7 @@ export const trips=[
   ]
 ]
 export const units = Object.fromEntries([
+  ['servant','Goblin sługa',1,1,0,0,'Brak talentu.'],
   ['warrior','Goblin wojownik',2,1,8,4,'+1 siły, gdy idzie na wyprawę z kimś ze swojego gangu.'],
   ['hob','Hobgoblin',3,1,10,2,'Sabotaż odbiera rywalowi do 3 siły zamiast 2.'],
   ['troll','Troll',5,3,14,2,'Chroni swoją wyprawę przed utratą 2 siły przez sabotaż. Raz na wyprawę.'],
@@ -56,14 +57,32 @@ export function talentBonus(u,team) {
 }
 
 export function planStats(g,p,plan,boosts=[]) {
-  let food=0,metal=0
+  let food=0,metal=0,boss=p.leader==='boss'
   const scores={}
   for (const {id,type} of p.army) if (plan[id]) food+=units[type].food
   for (const s of g.sites) {
     const team=p.army.filter(u=>plan[u.id]===s.key)
     const boosted=team.length && boosts.includes(s.key)
     if (team.length) metal+=(s.metal||0)+(boosted?1:0)
-    scores[s.key]=team.reduce((sum,u)=>sum+units[u.type].power+talentBonus(u,team),boosted?rules.boost:0)
+    scores[s.key]=team.reduce((sum,u)=>sum+units[u.type].power+talentBonus(u,team),boosted?boostPower(p):0)
+    if (boss && team.length>=3) {
+      scores[s.key]++
+      boss=false
+    }
   }
   return {scores,food,metal}
 }
+
+export const leaders={
+  miser:{name:'Grosik Skąpiec',avatar:5,info:'W rundach 1, 3, 5 i 7 płacisz o 1 złota mniej za rekrutację.'},
+  red:{name:'Ruda Złomiara',avatar:1,info:'Raz na rundę podczas planowania możesz wymienić 2 złota na 1 metal.'},
+  cook:{name:'Kieł Kucharz',avatar:4,info:'Polowanie daje ci o 1 żywności więcej.'},
+  king:{name:'Szczurzy Król',avatar:6,info:'Po pierwszej skutecznej kradzieży w rundzie dostajesz 1 złota z banku.'},
+  boss:{name:'Gruby Boss',avatar:2,info:'W każdej rundzie pierwsza wyprawa od lewej z co najmniej trzema twoimi postaciami dostaje +1 siły.'},
+  trickster:{name:'Krętacz',avatar:7,info:'Po pierwszej udanej wymianie w rundzie dostajesz 1 złota z banku.'},
+  witch:{name:'Stary Wiedźmiarz',avatar:3,info:'Raz na grę możesz podczas planowania włączyć ochronę. Anuluje pierwszy sabotaż, który odebrałby ci siłę w tej rundzie.'},
+  scrapper:{name:'Brudny Złomiarz',avatar:8,info:'Każde wzmocnienie metalem daje dodatkowo +1 siły.'},
+}
+export const boostPower=p=>rules.boost+(p?.leader==='scrapper'?1:0)
+export const recruitPrice=(g,p,u)=>u.price-(p.leader==='miser' && g.round%2===1?1:0)
+export const income=(p,id)=>p.leader==='cook' && id===1?[1,6,0]:jobs[id][1]

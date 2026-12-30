@@ -5,7 +5,7 @@ export function resolve(g) {
   const events=[], players=[], shields=[]
   for (const p of g.players) {
     const {food,metal,scores}=planStats(g,p,p.plan,p.boosts)
-    players.push({id:p.id,name:p.name,stock:[...p.stock],prestige:p.prestige,food,metal,
+    players.push({id:p.id,leader:p.leader,name:p.name,stock:[...p.stock],prestige:p.prestige,food,metal,
       boosts:p.boosts||[],scores:{...scores},army:p.army.map(({id,type})=>({id,type,key:p.plan[id]}))})
     p.stock[1]-=food
     p.stock[2]-=metal
@@ -42,6 +42,13 @@ export function resolve(g) {
       const site=g.sites.reduce((a,b)=>scores[a.key]>=scores[b.key]?a:b)
       const damage=sabotage(u.type)
       const blocked=Math.min(shields[target.id][site.key]||0,damage)
+      if (target.protect && damage>blocked && scores[site.key]>0) {
+        target.protect=false
+        target.wardUsed=true
+        events.push({...attack,kind:'sabotage',cancelled:true,site:site.key,loss:0})
+        lines.push(prefix+'Stary Wiedźmiarz anuluje sabotaż')
+        continue
+      }
       if (blocked) shields[target.id][site.key]-=blocked
       const loss=Math.min(scores[site.key],damage-blocked)
       events.push({...attack,kind:'sabotage',site:site.key,before:scores[site.key],blocked,loss})
@@ -78,12 +85,15 @@ export function resolve(g) {
     const remaining=rules.theftCap-stolen[target.id]
     const amount=Math.min(limit,target.stock[0],remaining)
     stolen[target.id]+=amount
-    events.push({...attack,kind:'theft',amount,capped:!remaining})
+    const bonus=p.leader==='king' && amount>0 && !gains[p.id]?1:0
+    events.push({...attack,kind:'theft',bonus,amount,capped:!remaining})
     target.stock[0]-=amount
-    gains[p.id]+=amount
+    gains[p.id]+=amount+bonus
     lines.push(prefix+(remaining?'kradzież · '+amount+' złota':'wyczerpano limit kradzieży'))
+    if (bonus) lines.push(p.name+' · Szczurzy Król · +1 złota z banku')
   }
   for (const p of g.players) {
+    delete p.protect
     p.stock[0]+=gains[p.id]
     players[p.id].discard=Math.max(0,p.stock[1]-rules.foodCap)
     p.stock[1]=Math.min(p.stock[1],rules.foodCap)

@@ -1,4 +1,4 @@
-import {rules,units} from './rules.js'
+import {rules,units,recruitPrice} from './rules.js'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 
@@ -9,7 +9,7 @@ async function request(data) {
   assert.equal(result.error,undefined)
   return result
 }
-for (const path of ['/','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
+for (const path of ['/','/client.js','/intrigue.js','/replay.js','/replay.css','/setup.css','/setup.js','/logo.svg','/avatars.png','/street-leaders.png','/rules.js','/style.css','/market.js','/trade.js','/market.css','/scene.png','/market-effects.svg']) assert.ok((await fetch(url+path)).ok)
 for (const id of [...Object.keys(units),'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
   const response=await fetch(url+'/'+id+'.png')
   assert.equal(response.status,200,id)
@@ -42,15 +42,23 @@ for (const local of [true,false]) for (const n of [2,3,4]) {
     }
     const me=g.actor
     const session=local?host:sessions[me]
+    if (g.phase==='Przywódcy') {
+      const state=await request({...session,kind:'state'})
+      assert.equal(state.game.choices.length,2)
+      g=(await request({...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,
+        cmd:{kind:'leader',id:state.game.choices[1]}})).game
+      if (g.phase==='Taktyka') assert.equal(new Set(g.players.map(p=>p.leader)).size,n)
+      continue
+    }
     const kind={Taktyka:'job',Rekrutacja:'pass',Handel:'ready',Planowanie:'lock',Rozliczenie:'next'}[g.phase]
     const cmd=kind==='lock'?lock(me):{kind,id:g.round%2?2:0}
     if (kind==='pass') {
-      const recruit=g.market.find(u=>u && u.price<=g.players[me].stock[0])
-      if (recruit && g.players[me].army.length<rules.camp) Object.assign(cmd,{kind:'buy',id:recruit.id,price:recruit.price})
+      const recruit=g.market.find(u=>u && recruitPrice(g,g.players[me],u)<=g.players[me].stock[0])
+      if (recruit && g.players[me].army.length<rules.camp) Object.assign(cmd,{kind:'buy',id:recruit.id,price:recruitPrice(g,g.players[me],recruit)})
     }
     const payload={...session,kind:'action',match,key:randomUUID(),me,phase:g.phase,turn:g.turn,round:g.round,cmd}
     g=(await request(payload)).game
-    if (!i) assert.equal((await request(payload)).game.turn,g.turn)
+    if (g.round===1) assert.equal((await request(payload)).game.turn,g.turn)
   }
   assert.equal(g.phase,'Koniec')
   assert.equal(g.reports.length,8)

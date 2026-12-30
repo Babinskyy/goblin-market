@@ -1,5 +1,5 @@
 import {randomInt} from 'node:crypto'
-import {jobs, units, trips, rules, label, tasks, planStats, amounts} from './rules.js'
+import {leaders,recruitPrice,income,jobs, units, trips, rules, label, tasks, planStats, amounts} from './rules.js'
 import {resolve} from './resolution.js'
 
 export function check(ok, message='Niedozwolony ruch') {
@@ -76,7 +76,7 @@ function round(g) {
       break
   }
   g.event+=' (wliczono)'
-  for (const p of g.players) Object.assign(p,{job:null,passed:false,ready:false})
+  for (const p of g.players) Object.assign(p,{usedRound:false,job:null,passed:false,ready:false})
   refreshMarket(g)
   phase(g,'Taktyka')
 }
@@ -84,8 +84,10 @@ export function game(names,now=Date.now()) {
   check(names.length>=2 && names.length<=4)
   const g={round:0,now,turn:0,serial:0,history:[],reports:[],market:names.map(()=>null),deck:openingDeck(names.length),
     order:shuffle(names.keys()),players:[]}
-  g.players=names.map((name,id)=>({name,id,prestige:0,stock:[rules.startGold,0,0],army:[]}))
-  round(g)
+  g.players=names.map((name,id)=>({name,id,prestige:0,stock:[rules.startGold,0,0],army:[{id:++g.serial,type:'servant'}]}))
+  const pool=shuffle(Object.keys(leaders))
+  g.pairs=names.map(()=>pool.splice(0,2))
+  phase(g,'Przywódcy')
   return g
 }
 
@@ -95,13 +97,13 @@ function recruitment(g,p,a) {
   } else {
     const i=g.market.findIndex(u=>u && u.id===a.id)
     const u=g.market[i]
-    check(a.kind==='buy' && u && u.price===a.price,'Oferta targu uległa zmianie')
+    check(a.kind==='buy' && u && recruitPrice(g,p,u)===a.price,'Oferta targu uległa zmianie')
     check(p.army.length<rules.camp,'Pełny obóz')
-    check(p.stock[0]>=u.price,'Brakuje złota')
-    p.stock[0]-=u.price
+    check(p.stock[0]>=a.price,'Brakuje złota')
+    p.stock[0]-=a.price
     place(p,u)
     g.market[i]=null
-    log(g,p.name+' kupuje '+label(u)+' za '+u.price+' złota')
+    log(g,p.name+' kupuje '+label(u)+' za '+a.price+' złota')
   }
   p.passed=true
   if (next(g)===g.order[0]) {
@@ -166,6 +168,11 @@ function close(g,buyer) {
     log(g,s.name+' oddaje '+describe(o.give,sold)+' ↔ '+b.name+' oddaje '+describe(pay,bought))
     s.stock=add(subtract(s.stock,o.give.stock),pay.stock)
     b.stock=add(subtract(b.stock,pay.stock),o.give.stock)
+    for (const player of [s,b]) if (player.leader==='trickster' && !player.usedRound) {
+      player.usedRound=true
+      player.stock[0]++
+      log(g,player.name+' · Krętacz · +1 złota z banku')
+    }
     sold.forEach(u=>remove(s,u))
     bought.forEach(u=>remove(b,u))
     sold.forEach(u=>place(b,u))
@@ -239,6 +246,7 @@ function lock(g,p,a) {
     boosts.every(key=>g.sites.some(s=>s.key===key) && Object.values(plan).includes(key)),'Nieprawidłowe wzmocnienie')
   const {food,metal}=planStats(g,p,plan,boosts)
   check(food<=p.stock[1] && metal<=p.stock[2],'Za mało żywności lub metalu')
+  p.protect=p.leader==='witch' && !p.wardUsed && a.protect===true
   p.boosts=boosts
   p.plan=plan
   p.ready=true
@@ -261,7 +269,26 @@ function advancePlans(g) {
 export function act(g,id,a) {
   const p=g.players[id]
   check(p)
-  if (g.phase==='Planowanie') return lock(g,p,a)
+  if (g.phase==='Przywódcy') {
+    check(a.kind==='leader' && !p.leader && g.pairs[id].includes(a.id),'Wybierz jednego ze swoich przywódców')
+    p.leader=a.id
+    p.ready=true
+    g.actor=g.order.find(i=>!g.players[i].ready)
+    if (g.actor===undefined) {
+      delete g.pairs
+      round(g)
+    }
+    return
+  }
+  if (g.phase==='Planowanie') {
+    if (a.kind!=='convert') return lock(g,p,a)
+    check(p.leader==='red' && !p.ready && !p.usedRound && p.stock[0]>=2)
+    p.stock[0]-=2
+    p.stock[2]++
+    p.usedRound=true
+    log(g,p.name+' · Ruda Złomiara · 2 złota za 1 metal')
+    return
+  }
   if (g.phase==='Rozliczenie') {
     check(a.kind==='next' && !p.ready)
     p.ready=true
@@ -276,7 +303,7 @@ export function act(g,id,a) {
       if (next(g)!==g.order[0]) return turn(g,next(g))
       for (const i of g.order) {
         const player=g.players[i]
-        player.stock=add(player.stock,jobs[player.job][1])
+        player.stock=add(player.stock,income(player,player.job))
       }
       return phase(g,'Rekrutacja')
     case 'Rekrutacja': return recruitment(g,p,a)
@@ -296,6 +323,10 @@ export function tick(g,now,online) {
       act(g,g.actor,{kind:'skip'})
   }
   if (now>=g.until) {
+    if (g.phase==='Przywódcy') {
+      while (g.pairs) act(g,g.actor,{kind:'leader',id:g.pairs[g.actor][0]})
+      return
+    }
     if (['Planowanie','Rozliczenie'].includes(g.phase)) {
       const phase=g.phase
       while (g.phase===phase) act(g,g.actor,phase==='Planowanie'?{kind:'lock',orders:[]}:{kind:'next'})
@@ -306,6 +337,10 @@ export function tick(g,now,online) {
   }
 }
 export function view(g,me) {
-  const {deck,serial,seen,players,...publicState}=g
-  return {...publicState,me,players:players.map(({plan,boosts,...p})=>p)}
+  const {deck,serial,seen,pairs,players,...publicState}=g
+  if (pairs && !players[me].ready) publicState.choices=pairs[me]
+  return {...publicState,me,players:players.map(({plan,boosts,protect,...p})=>{
+    if (pairs && p.id!==me) delete p.leader
+    return p
+  })}
 }

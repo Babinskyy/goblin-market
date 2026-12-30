@@ -16,11 +16,17 @@ Otwórz [grę na tym komputerze](http://127.0.0.1:3000). Serwer domyślnie nasł
 
 Stan pokoi jest przechowywany w pamięci procesu. Po około dwóch minutach nieobecności wszystkich aktywnych graczy pokój wygasa. Odejście z lobby nie zwalnia miejsca. W razie utraty karty przed startem utwórz nowy pokój.
 
+## Wybór przywódcy
+
+Przed pierwszą rundą każdy dostaje dwie losowe karty z puli ośmiu. Pary nie mają wspólnych kart. Kliknij „Wybierz” przy jednym przywódcy, aby zachować go przez całą partię. W pokoju wszyscy wybierają równocześnie. Po 90 sekundach graczom bez wyboru przypada pierwsza karta. Na wspólnym komputerze kolejno odsłaniajcie swoje pary bez limitu czasu.
+
+W trakcie gry możesz rozwinąć obóz rywala, żeby przeczytać opis jego zdolności. Ruda Złomiara i Stary Wiedźmiarz korzystają z przycisków podczas planowania. Wymiana Rudy jest natychmiastowa. Ochrona Wiedźmiarza działa po zatwierdzeniu planu i zużywa się dopiero po anulowaniu sabotażu, który odebrałby siłę. Pozostałe zdolności działają automatycznie. Ceny, dochody i siła wypraw na ekranie uwzględniają premie.
+
 ## Pierwsza runda
 
 Przycisk **?** obok nazwy fazy otwiera krótką ściągę. W pokoju zegar biegnie także wtedy, gdy czytasz pomoc.
 
-1. **Taktyka.** Zaczynasz z pustym obozem i 9 złota. Sprawdź trzy wyprawy oraz wydarzenie rundy (większy prestiż, łatwiejszy cel lub dodatkowe złoto). Gwiazdki oznaczają prestiż. Wybierz dochód, który otrzymasz po ostatnim wyborze.
+1. **Taktyka.** Zaczynasz z 9 sztukami złota i darmowym goblinem sługą. Ma 1 siły, zużywa 1 żywności na zadanie i nie ma talentu. Zajmuje jedno miejsce w obozie. Możesz nim handlować, ale nie kupisz go na targu. Sprawdź trzy wyprawy oraz wydarzenie rundy (większy prestiż, łatwiejszy cel lub dodatkowe złoto). Gwiazdki oznaczają prestiż. Wybierz dochód, który otrzymasz po ostatnim wyborze.
 2. **Rekrutacja.** Kup jedną postać albo oszczędzaj. Klatek jest tyle, ilu graczy. Na targu każdy typ postaci występuje najwyżej raz. Po zakupie klatka pozostaje pusta do następnej rundy. Pierwszy targ oferuje wojownika i padlinożercę po 8 złota. Przy trzech graczach dochodzi szczur za 7, a przy czterech także hobgoblin za 10. Ceny spadają o 1 złota co rundę. Po trzech rundach niesprzedana postać znika. W obozie mieści się sześć postaci.
 3. **Handel.** Wystaw ofertę, pomiń ruch lub zgłoś gotowość do zakończenia fazy. Do licytacji potrzeba minimum trzech osób. Najpierw zapisz zmienioną propozycję, dopiero potem ją zatwierdź.
 4. **Planowanie.** Każdej postaci możesz przydzielić jedno zadanie. Postacie w obozie odpoczywają za darmo. Pozostałe zużywają żywność. Trzecia wyprawa kosztuje dodatkowo 1 lub 2 metalu za gang. Na każdej wyprawie można wydać jeszcze 1 metalu za +2 siły, raz na gang. Wszystkie koszty ponosisz również w przypadku porażki. Plany są tajne do ostatniego zatwierdzenia.

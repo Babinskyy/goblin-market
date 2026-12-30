@@ -1,10 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {frame} from './replay.js'
+import {baseGame} from './fixtures.js'
 import {game,act,tick,view} from './game.js'
-import {units,rules} from './rules.js'
+import {units,rules,leaders,planStats,recruitPrice} from './rules.js'
 
 function setup(n=2) {
-  return game(['A','B','C','D'].slice(0,n),0)
+  return baseGame(['A','B','C','D'].slice(0,n),0)
 }
 const move=(g,kind,data={})=>act(g,g.actor,{kind,...data})
 function runPhase(g,phase,kind,data={}) {
@@ -74,7 +76,7 @@ test('auction, invalid updates, declined bidder and actual payment',()=>{
 })
 test('exchange between full camps preserves IDs',()=>{
   const g=trade(), [s,b]=g.order.map(i=>g.players[i])
-  for (const p of [s,b]) for(let slot=0;slot<rules.camp;slot++){
+  for (const p of [s,b]) for(let slot=p.army.length;slot<rules.camp;slot++){
     const id=++g.serial
     p.army.push({slot,type:'orc',id,active:false})
   }
@@ -198,7 +200,17 @@ test('one shared resolution deadline survives early confirmation and advances id
 
 for (const n of [2,3,4]) test(`opening market for ${n} players, full prices and delayed refill`,()=>{
   const g=setup(n)
-  assert.ok(g.players.every(p=>!p.army.length && p.stock[0]===9))
+  const ids=new Set(g.market.map(u=>u.id))
+  for (const p of g.players) {
+    assert.deepEqual(p.stock,[9,0,0])
+    assert.deepEqual(p.army.map(u=>u.type),['servant'])
+    const [u]=p.army, key=g.sites[0].key
+    ids.add(u.id)
+    const plan=planStats(g,p,{[u.id]:key})
+    assert.equal(plan.food,1)
+    assert.equal(plan.scores[key],1)
+  }
+  assert.equal(ids.size,2*n)
   const types=['warrior','scavenger','rat','hob'].slice(0,n)
   assert.deepEqual(g.market.map(u=>u.type).sort(),[...types].sort())
   runPhase(g,'Taktyka','job',{id:2})
@@ -278,4 +290,96 @@ test('the theft cap protects savings against multiple gangs in initiative order'
   lock(g,a,'steal'+c.id)
   assert.deepEqual([a,b,c].map(p=>p.stock[0]),[10,8,6])
   assert.equal(g.reports[0].events.at(-1).capped,true)
+})
+
+test('private pairs without replacement, simultaneous picks and timeout',()=>{
+  const g=game(['A','B','C','D'],0)
+  const choices=g.players.map(p=>view(g,p.id).choices)
+  assert.ok(choices.every(pair=>pair.length===2))
+  assert.deepEqual(new Set(choices.flat()),new Set(Object.keys(leaders)))
+  assert.equal(view(g,0).pairs,undefined)
+  assert.throws(()=>act(g,0,{kind:'job',id:0}))
+  assert.throws(()=>act(g,0,{kind:'leader',id:choices[1][0]}))
+  const turn=g.turn
+  act(g,0,{kind:'leader',id:choices[0][1]})
+  assert.equal(g.turn,turn)
+  assert.equal(view(g,1).players[0].leader,undefined)
+  assert.equal(view(g,0).choices,undefined)
+  assert.throws(()=>act(g,0,{kind:'leader',id:choices[0][0]}))
+  tick(g,g.until,g.order)
+  assert.equal(g.phase,'Taktyka')
+  assert.deepEqual(g.players.map(p=>p.leader),choices.map((pair,i)=>pair[i===0?1:0]))
+  assert.ok(g.players.every(p=>!p.ready))
+})
+
+test('cook only improves hunting and miser pays the displayed odd-round price',()=>{
+  const g=setup(), [a,b]=g.order.map(i=>g.players[i])
+  a.leader='miser'
+  b.leader='cook'
+  runPhase(g,'Taktyka','job',{id:1})
+  assert.deepEqual(a.stock,[10,5,0])
+  assert.deepEqual(b.stock,[10,6,0])
+  const u=g.market[0]
+  assert.throws(()=>move(g,'buy',u))
+  move(g,'buy',{id:u.id,price:u.price-1})
+  assert.equal(a.stock[0],11-u.price)
+  assert.equal(recruitPrice({round:2},a,u),u.price)
+})
+
+test('red trades once before locking and can immediately boost',()=>{
+  const g=intrigue(), [a,b]=g.players
+  a.leader='red'
+  assert.throws(()=>act(g,b.id,{kind:'convert'}))
+  act(g,a.id,{kind:'convert'})
+  assert.deepEqual(a.stock,[6,3,2])
+  assert.throws(()=>act(g,a.id,{kind:'convert'}))
+  act(g,a.id,{kind:'lock',orders:[{id:a.army[0].id,key:'fort'}],boosts:['fort']})
+  lock(g,b)
+  assert.equal(a.stock[2],1)
+  runPhase(g,'Rozliczenie','next')
+  assert.equal(a.usedRound,false)
+})
+
+test('trickster profits only once across both sides of a trade',()=>{
+  const g=trade(), [a,b]=g.order
+  g.players[b].leader='trickster'
+  for (const id of [b,a]) {
+    move(g,'sell',sale)
+    act(g,id,{kind:'accept',pay:pack(5)})
+  }
+  assert.equal(g.players[b].stock[0],9)
+})
+
+test('rat king receives only one bank bonus and does not increase victim loss',()=>{
+  const g=intrigue(), [a,b]=g.players
+  a.leader='king'
+  lock(g,a,'steal1','steal1')
+  lock(g,b)
+  assert.equal(a.stock[0],11)
+  assert.equal(b.stock[0],6)
+  const replay=frame(g.reports[0],g.reports[0].events.length)
+  assert.deepEqual(replay.players.map(p=>p.stock[0]),[11,6])
+  assert.deepEqual(g.reports[0].events.filter(e=>e.kind==='theft').map(e=>e.bonus),[1,0])
+})
+
+test('witch protection stays private and only cancels one damaging sabotage',()=>{
+  const g=intrigue(), [a,b]=g.players
+  a.leader='witch'
+  act(g,0,{kind:'lock',orders:[{id:a.army[0].id,key:'fort'}],protect:true})
+  assert.equal(view(g,1).players[0].protect,undefined)
+  lock(g,b,'sabotage0','sabotage0')
+  assert.equal(a.wardUsed,true)
+  const [first,second]=g.reports[0].events
+  assert.ok(first.cancelled)
+  assert.equal(second.loss,2)
+})
+
+test('boss boosts only the first large group, scrapper improves both boosts',()=>{
+  const g=intrigue(), p=g.players[0]
+  p.army=Array.from({length:6},(_,id)=>({id,type:'rat'}))
+  const plan=Object.fromEntries(p.army.map(u=>[u.id,u.id<3?'fort':'guild']))
+  p.leader='boss'
+  assert.deepEqual(planStats(g,p,plan).scores,{fort:4,guild:3})
+  p.leader='scrapper'
+  assert.deepEqual(planStats(g,p,plan,['fort','guild']),{scores:{fort:6,guild:6},food:6,metal:4})
 })

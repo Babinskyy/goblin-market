@@ -1,5 +1,5 @@
 import {renderBoard,art,siteDetails} from './market.js'
-import {label,units,tasks,planStats,guard,steal,sabotage,rules} from './rules.js'
+import {boostPower,label,units,tasks,planStats,guard,steal,sabotage,rules} from './rules.js'
 
 export function guide(g) {
   const hints={
@@ -16,7 +16,7 @@ export function guide(g) {
   const stage=g.offer?.stage||g.phase
   return `<p>${hints[stage]}</p>
     <p>★ Wygrywa gang z największym prestiżem po 8 rundach.</p>
-    <p>Za 1 metalu dodasz +${rules.boost} siły na wybranej wyprawie. Możesz to zrobić raz na każdej wyprawie, na którą wysyłasz gang. Niektóre wyprawy mają też opłatę za udział.</p>
+    <p>Za 1 metalu dodasz +${boostPower(g.players[g.me])} siły na wybranej wyprawie. Możesz to zrobić raz na każdej wyprawie, na którą wysyłasz gang. Niektóre wyprawy mają też opłatę za udział.</p>
     <p>Osiągnij wymagane minimum i zdobądź więcej siły niż rywale. Przy remisie liderów nagroda przepada. Metal za udział i wzmocnienia wydajesz także po porażce.</p>
     <p>Warta blokuje jedną próbę kradzieży lub sabotażu. Sabotaż odbiera 2 siły na najsilniejszym zadaniu rywala (przy remisie na pierwszym z nich). Kradzież zabiera 1 sztukę złota po podziale łupów. Łącznie gang może stracić do ${rules.theftCap} złota na rundę. O tym, którą próbę zatrzyma warta, decyduje kolejność graczy, a następnie postaci w gangu. Talenty postaci mogą zmienić te wartości.</p>`
 }
@@ -43,8 +43,8 @@ function taskCards(g,u,plan,scores,boosts) {
         ${choice(s.key,`${siteDetails(s,d.food)}
           <b>Siła gangu · ${current}${current!==after?' → '+after+' po wysłaniu':''}</b>`)}
         <button data-boost="${s.key}" aria-pressed="${boost}" ${current?'':'disabled'}
-          aria-label="Wzmocnienie · ${s.name} · 1 metalu za +${rules.boost} siły">
-          ${boost?'Cofnij wzmocnienie':'Wzmocnij'} · 1 metalu za +${rules.boost} siły</button>
+          aria-label="Wzmocnienie · ${s.name} · 1 metalu za +${boostPower(g.players[g.me])} siły">
+          ${boost?'Cofnij wzmocnienie':'Wzmocnij'} · 1 metalu za +${boostPower(g.players[g.me])} siły</button>
       </div>`
     }).join('')}</div>
     <h3>Obóz bez kosztu · warta, kradzież i sabotaż po ${d.food} żywności</h3>
@@ -55,7 +55,7 @@ function taskCards(g,u,plan,scores,boosts) {
       ${attack('sabotage','Sabotaż',`Odbierasz do ${sabotage(u.type)} siły na najsilniejszym zadaniu rywala. Wybierz rywala.`)}
     </div>`
 }
-export function planning(g,room,btn,plan,hidden,reveal,submitOrders,selectedUnit,boosts=[]) {
+export function planning(g,room,btn,plan,hidden,reveal,submitOrders,selectedUnit,boosts=[],protect=false,toggleProtection) {
   const p=g.players[g.me], options=tasks(g,p)
   const hint=room.local?'Plany zostaną ujawnione razem.':'Wszyscy planują jednocześnie. Plany ujawnimy po zatwierdzeniu przez wszystkich lub po upływie czasu.'
   const board=(content,showSites)=>renderBoard(g,room,p.name,hint,content,showSites)
@@ -65,6 +65,8 @@ export function planning(g,room,btn,plan,hidden,reveal,submitOrders,selectedUnit
   const cost=budget(g,plan,boosts)
   const selected=p.army.find(u=>u.id===selectedUnit)??p.army[0]
   return board(`<div class="orders">
+    ${p.leader==='red' && !p.usedRound?btn('Wymień 2 złota na 1 metal',{kind:'convert'},p.stock[0]<2):''}
+    ${p.leader==='witch' && !p.wardUsed?btn(protect?'Ochrona włączona · Wyłącz':'Włącz ochronę przed sabotażem',toggleProtection,false,protect):''}
     ${selected?`<h3>Wybierz postać, a potem jej zadanie</h3>
     <div class="squad">${p.army.map(u=>{
       const d=units[u.type], task=options.find(t=>t.key===plan[u.id])

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {game,act,view} from './game.js'
 import {jobs,units,rules} from './rules.js'
-import {renderMarket} from './market.js'
+import {art,renderMarket} from './market.js'
 import {renderTrade,preview} from './trade.js'
 
 function render(g,id=g.actor,selection,local=true) {
@@ -21,6 +21,7 @@ test('six cages, income choices and inspection before payout',()=>{
   const u=g.market[4]
   const {html,commands}=render(g,g.actor,u.id)
   assert.ok(html.includes('data-phase="Taktyka"'))
+  assert.match(html,/class="tactics active".*Wybierz taktykę.*class="sites".*class="scene"/s)
   assert.equal(html.match(/data-unit=/g).length,6)
   assert.equal(html.match(/aria-pressed="true"/g).length,1)
   assert.ok(html.includes(units[u.type].info))
@@ -29,8 +30,20 @@ test('six cages, income choices and inspection before payout',()=>{
   act(g,me,commands[0])
   const other=render(g,me,u.id,false)
   assert.deepEqual(other.commands,[])
+  assert.doesNotMatch(other.html,/tactics active/)
   assert.match(other.html,/Twoja taktyka · Handel z karawaną/)
   assert.match(other.html,/id="clock"/)
+})
+test('queue shows a numbered portrait for each gang member, including duplicates',()=>{
+  const g=game(['A','B'])
+  g.players[0].army=[{type:'warrior',id:3},{type:'warrior',id:4},{type:'rat',id:15}]
+  g.players[1].army=[]
+  const {html}=render(g)
+  const camp=html.match(/<details id="camp0".*?<\/details>/s)[0]
+  assert.equal(camp.split(art('warrior')).length-1,2)
+  assert.ok(camp.includes(art('rat')))
+  assert.match(camp,/>#3.*>#4.*>#15/s)
+  assert.match(html,/class="camp-portraits">Pusty obóz/)
 })
 test('selected cage purchase, stale selection and turn change',()=>{
   const g=game(['A','B'])
@@ -43,6 +56,7 @@ test('selected cage purchase, stale selection and turn change',()=>{
   assert.deepEqual(render(g,me,u.id,false).commands,[])
   const next=render(g,g.actor,u.id)
   assert.ok(next.html.includes('data-phase="Rekrutacja"'))
+  assert.doesNotMatch(next.html,/class="tactics/)
   assert.ok(!next.html.includes('data-unit="'+u.id+'"'))
   assert.match(next.html,/aria-pressed="true"/)
   g.players[g.actor].stock[0]=0
@@ -50,19 +64,23 @@ test('selected cage purchase, stale selection and turn change',()=>{
   g.players[g.actor].army.length=rules.camp
   assert.match(render(g).html,/Pełny obóz/)
 })
+test('units, items and resources use individual RGBA images',()=>{
+  for (const type of [...Object.keys(units),'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword']) {
+    assert.ok(art(type).includes(`src="/${type}.png"`))
+    const file=['rat','ogre'].includes(type) ? type+'-v2' : type
+    const png=readFileSync(new URL(`./assets/${file}.png`,import.meta.url))
+    assert.equal(png.toString('ascii',1,4),'PNG')
+    assert.equal(png[25],6,type)
+  }
+})
+
 test('every unit has an illustration and last-round price information',()=>{
   const g=game(['A','B'])
   for (const type of Object.keys(units)) {
     Object.assign(g.market[0],{type,age:2,price:units[type].min})
     const {html}=render(g)
     const cell=html.split('class="cell">')[1].split('class="rails"')[0]
-    if (['cook','rat','hob','shaman','scavenger','ogre','troll'].includes(type)) {
-      assert.ok(cell.includes(`src="/${type}.png"`))
-      const file=['rat','ogre'].includes(type) ? type+'-v2' : type
-      const png=readFileSync(new URL(`./assets/${file}.png`,import.meta.url))
-      assert.equal(png.toString('ascii',1,4),'PNG')
-      assert.equal(png[25],6,'Expected RGBA sprite')
-    } else assert.match(cell,/atlas.png/)
+    assert.ok(cell.includes(`src="/${type}.png"`))
     assert.match(html,/Ostatnia szansa/)
     assert.ok(html.includes(units[type].info))
   }
@@ -145,4 +163,31 @@ test('contextual help, private handoff, plan costs and shared final ranking',()=
     act(g,g.actor,{kind,id:0,orders:[]})
   }
   assert.fail('Expected final ranking')
+})
+
+test('planning cards show private assignments, costs, strengths and rival choices',()=>{
+  const g=startTrade()
+  for (const id of g.order) act(g,id,{kind:'ready'})
+  const me=g.order[2], p=g.players[me], [first,second]=p.army
+  const room={local:false,members:g.players.map(()=>({online:true}))}
+  const contract=g.sites.find(s=>s.key==='guild')
+  const plan={[first.id]:'guild',[second.id]:'guild'}
+  p.stock[2]=contract.metal-1
+  let disabled
+  const html=planning(view(g,me),room,(_,cmd,invalid)=>{disabled=invalid;return ''},
+    plan,false,null,null,second.id)
+  assert.equal(disabled,true)
+  assert.doesNotMatch(html,/<select|Kolejność/)
+  assert.match(html,/Wszyscy planują jednocześnie/)
+  assert.ok(html.includes(`data-order="${second.id}" data-task="guild"`))
+  assert.ok(html.includes(`Koszt</b> · 1 żywności za tę postać + ${contract.metal} metalu raz za gang`))
+  assert.ok(html.includes(`Nagroda</b> · ★ ${contract.points} prestiżu`))
+  assert.match(html,/Siła gangu · 4/)
+  assert.equal(budget(view(g,me),plan).metal,contract.metal)
+  assert.match(html,/bez kosztu/)
+  assert.match(html,/Blokujesz 1 próbę/)
+  assert.match(html,/Po podziale łupów/)
+  assert.match(html,/najsilniejszym zadaniu/)
+  for (const id of g.order) for (const key of ['steal','sabotage'])
+    assert.equal(html.includes(`data-task="${key}${id}"`),id!==me)
 })

@@ -97,10 +97,12 @@ const files={
   '/setup.css':'setup.css','/setup.js':'setup.js','/logo.svg':'logo.svg',
   '/intrigue.js':'intrigue.js',
   '/trade.js':'trade.js','/market.js':'market.js','/market.css':'market.css',
-  ...Object.fromEntries(['cook','shaman','hob','scavenger','troll'].map(id=>['/'+id+'.png','assets/'+id+'.png'])),
+  ...Object.fromEntries([
+    'cook','shaman','hob','scavenger','troll','warrior','sapper','witch','orc','archer',
+    'blade','armor','poison','amulet','bow','life','gold','food','metal','coin','ration','bar','heart','sword',
+  ].map(id=>['/'+id+'.png','assets/'+id+'.png'])),
   '/rat.png':'assets/rat-v2.png','/ogre.png':'assets/ogre-v2.png',
   '/scene.png':'docs/art-reference/rekrutacja.png',
-  '/atlas.png':'docs/art-reference/jednostki-i-przedmioty.png',
   '/':'index.html','/client.js':'client.js','/rules.js':'rules.js','/style.css':'style.css'}
 export const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')

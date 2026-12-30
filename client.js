@@ -1,4 +1,4 @@
-import {planning,summary,report,budget,guide} from './intrigue.js'
+import {planning,summary,report,guide} from './intrigue.js'
 import {renderHome,renderLobby,setupRequest,updateSetup} from './setup.js'
 import {renderTrade,preview} from './trade.js'
 import {renderMarket} from './market.js'
@@ -14,20 +14,11 @@ const btn=(text,action,disabled=false,primary=false)=>{
 }
 const error=text=>$('#error').textContent=text
 let selectedUnit,plan={},hidden=false
-function updateBudget() {
-  if (!$('.commit b')) return
-  const cost=budget(g,plan)
-  $('.commit b').textContent=cost.text
-  $('.commit button').disabled=cost.invalid
-  for (const el of main.querySelectorAll('[data-score]')) {
-    const score=cost.scores[el.dataset.score]
-    el.textContent=score?'Twoja siła '+score+' · ':''
-  }
-}
 function redraw() {
+  const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
   handlers=[]
   main.innerHTML=play()
-  updateBudget()
+  for (const id of open) if (id) document.getElementById(id).open=true
   clock()
 }
 main.onclick=e=>{
@@ -44,12 +35,19 @@ main.onclick=e=>{
     updateTrade()
     return
   }
+  const task=e.target.closest('[data-order]')
+  if (task && !busy) {
+    selectedUnit=Number(task.dataset.order)
+    if (task.dataset.task) plan[selectedUnit]=task.dataset.task
+    else delete plan[selectedUnit]
+    redraw()
+    main.querySelector('[data-task][aria-pressed="true"]').focus({preventScroll:true})
+    return
+  }
   const card=e.target.closest('[data-unit]')
   if (card && !busy) {
     selectedUnit=Number(card.dataset.unit)
-    const open=[...main.querySelectorAll('details[open]')].map(d=>d.id)
     redraw()
-    for (const id of open) if (id) document.getElementById(id).open=true
     main.querySelector('[data-unit="'+selectedUnit+'"]').focus({preventScroll:true})
     return
   }
@@ -68,12 +66,6 @@ function updateTrade() {
 }
 main.oninput=updateTrade
 main.onchange=e=>{
-  const id=e.target.dataset.order
-  if (id) {
-    if (e.target.value) plan[id]=e.target.value
-    else delete plan[id]
-    updateBudget()
-  }
   if (e.target.form?.id==='setup') {
     error('')
     updateSetup(e.target.form)
@@ -148,7 +140,6 @@ async function refresh(data={kind:'state'}) {
     }
     for (const id of open) if (id && document.getElementById(id)) document.getElementById(id).open=true
     if (g?.phase==='Handel') updateTrade()
-    updateBudget()
     if (!same) window.scrollTo(0,0)
     clock()
   } catch(e) {
@@ -183,7 +174,7 @@ function submitOrders(plan) {
 function play() {
   const board=g.phase==='Handel'?renderTrade(g,room,btn,submitTrade):
     isMarket()?renderMarket(g,room,selectedUnit,btn):
-    g.phase==='Intrygi'?planning(g,room,btn,plan,hidden,()=>{hidden=false;redraw()},submitOrders):
+    g.phase==='Intrygi'?planning(g,room,btn,plan,hidden,()=>{hidden=false;redraw()},submitOrders,selectedUnit):
     summary(g,room,btn)
   return `${board}
     ${g.reports.filter(r=>r.round<g.round).reverse().map(r=>`<details id="report${r.round}"><summary>Raport · runda ${r.round}</summary>${report(r)}</details>`).join('')}

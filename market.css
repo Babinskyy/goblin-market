@@ -26,7 +26,7 @@ body.at-market {
 }
 .market h1,.market h2,.market .hud {text-transform:uppercase;letter-spacing:.045em}
 .market .sr {width:1px;height:1px;position:absolute;overflow:hidden;clip-path:inset(50%)}
-.market .art {display:block;flex:none;image-rendering:pixelated;pointer-events:none}
+.market .art {display:block;object-fit:contain;flex:none;image-rendering:pixelated;pointer-events:none}
 .market .stock,.market .stock>span,.market .health,.market .attributes {
   display:inline-flex;align-items:center;gap:.32em;white-space:nowrap
 }
@@ -114,7 +114,14 @@ body.at-market {
 .age,.prompt span,.condition {color:#d2afbb;font-size:13px;margin-top:4px}
 .purchase {display:grid;gap:6px;min-width:160px;margin-left:auto}
 .purchase button {padding:8px 10px}
-.market .tactics {margin-top:10px;padding:14px}
+.market .tactics {margin-bottom:14px;padding:14px}
+.tactics.active {
+  border-color:var(--gold);background:linear-gradient(#482533,#211322);
+  box-shadow:var(--frame),0 0 16px #ff9a1938
+}
+.tactics.active h2 {color:var(--gold);font-size:clamp(18px,1.6vw,23px)}
+.tactics.active .choices button {border-color:#e4a34f}
+.tactics.active .choices button:is(:hover,:focus-visible) {border-color:#fff1b3}
 .prompt {justify-content:space-between;margin-bottom:12px}
 .prompt h2 {font-size:17px}
 .choices {display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -138,7 +145,12 @@ body.at-market {
 .camp-size {font-size:13px;color:#cfaebb}
 .camp-size:before {content:'▸ '}
 details[open] .camp-size:before {content:'▾ '}
-.queue details>div {padding:0 10px 10px;font-size:13px}
+.camp-portraits {display:flex;flex-wrap:wrap;gap:4px;padding:0 7px 7px;font-size:13px}
+.camp-portraits>span {
+  display:grid;justify-items:center;gap:2px;width:48px;padding:3px 0;
+  background:#1b1120;border:1px solid #59364f;color:#f4cd83;font-size:12px
+}
+.camp-portraits .art {width:44px;height:44px}
 .roster {display:flex;flex-wrap:wrap;gap:12px}
 .roster>div {display:flex;align-items:center;gap:8px}
 .roster .art {width:54px;height:auto}
@@ -162,6 +174,7 @@ details[open] .camp-size:before {content:'▾ '}
   .choices button>.art {width:50px}
   .choices button>span {flex:1;display:flex;align-items:center;justify-content:space-between}
   .choices button {padding:6px 12px;gap:10px}
+  .choices button>span {flex-wrap:wrap;text-align:left}
   .choices .stock {gap:6px}
   .purchase {display:flex;flex-wrap:wrap;margin:0}
   .turn-line,.prompt {gap:4px 12px}
@@ -261,24 +274,41 @@ details[open] .camp-size:before {content:'▾ '}
 #cheat {background:#241626;color:#ffe9bb;border:2px solid #aa7459;max-width:min(92vw,490px);padding:22px}
 #cheat::backdrop {background:#08030ccf}
 #cheat button {float:right}
-#cheat h2,.market .sites strong,.market .health,.notice {color:#ffc453}
+#cheat h2,.market .health,.notice {color:#ffc453}
 .notice {font-size:14px;margin-bottom:5px}
 .sites {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .market .sites article {padding:6px 12px;border-width:1px;background:linear-gradient(115deg,#342034,#201426);font-size:14px}
-.sites h2 {display:flex;justify-content:space-between;font-size:16px;flex-wrap:wrap}
-.sites [data-score] {color:#a7e09c}
-.orders label,.commit {display:flex;align-items:center;gap:12px;margin:0;padding:9px;background:#231626;border-bottom:1px solid #57364d}
-.orders label {flex-wrap:wrap}
-.orders .art {width:54px;height:54px;object-fit:contain}
-.orders small {display:block}
-.orders select {background:#100a17;color:#ffe9bb;border-color:#956583;margin-left:auto}
-.commit {justify-content:space-between;flex-wrap:wrap;position:sticky;bottom:0;background:#392136}
+.sites span,.orders b,.squad strong {display:block}
+.site-title {font:bold 16px monospace;text-transform:uppercase}
+.expense {color:#ffac91}
+.reward {color:#b4e89d}
+.orders .sites span b {display:inline}
+.orders h3 {margin:10px 0 6px;color:var(--gold)}
+.orders p {font-size:14px;color:#dabec2}
+.squad,.maneuvers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:8px;margin-bottom:10px}
+.orders button,.orders article {text-align:left;font-size:14px;font-weight:400;padding:10px;overflow-wrap:anywhere}
+.orders button {display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.orders .squad button {flex-direction:row;align-items:center;gap:10px}
+.squad .art {width:48px;height:48px}
+.squad strong {color:#ffc453}
+.orders button[aria-pressed=true] {border-color:#ffc453;background:#462934;box-shadow:inset 4px 0 #ffc453}
+.orders button[aria-pressed=true]::after {content:'✓';margin-left:auto;color:#ffc453;font-weight:bold}
+.orders [data-order] {position:relative;padding-right:22px}
+.orders [data-order][aria-pressed=true]::after {position:absolute;right:6px;top:4px}
+.orders button:enabled:hover *,.orders button:enabled:hover::after {color:inherit}
+.orders article {display:flex;flex-direction:column;gap:4px}
+.targets {display:flex;gap:5px;flex-wrap:wrap;margin-top:auto;padding-top:5px}
+.targets button {flex:auto;padding:7px}
+.commit {display:flex;align-items:center;gap:12px;padding:9px;z-index:3;justify-content:space-between;flex-wrap:wrap;position:sticky;bottom:0;background:#392136}
 .handoff {text-align:center;padding:40px 10px}
 .handoff button,.stall section h2 {margin-bottom:12px}
 .market .handoff button {margin-top:20px}
 @media(max-width:720px){
   .sites {grid-template-columns:1fr;gap:4px}
-  .sites h2 {display:inline;margin:0 6px;font-size:14px}
   .market .sites article {padding:4px 8px}
-  .orders select {width:100%}
+  .squad {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orders .squad button {flex-direction:column;align-items:flex-start;position:relative;padding:7px;gap:3px}
+  .squad .art {width:34px;height:34px}
+  .squad [aria-pressed=true]::after {position:absolute;right:8px}
+  .maneuvers {grid-template-columns:repeat(2,minmax(0,1fr))}
 }

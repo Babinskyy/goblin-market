@@ -8,6 +8,11 @@ export const resources = ['złota', 'żywności', 'metalu']
 export const jobs = [
   ['Karawana', [8,3,1]], ['Polowanie', [5,6,1]], ['Złom', [5,3,3]],
 ]
+export const trips=[
+  {key:'fort',name:'Oskubanie poborcy',min:4,loot:[5,0,0],points:2},
+  {key:'mine',name:'Złomowanie rycerza',min:3,loot:[2,0,3],points:2},
+  {key:'cave',name:'Skok na owczy targ',min:5,loot:[3,2,0],points:3}
+]
 export const units = Object.fromEntries([
   ['warrior','Goblin wojownik',2,1,3,1,4,'fort'],
   ['hob','Hobgoblin',3,2,4,1,2,'guild'],
@@ -22,8 +27,8 @@ export const units = Object.fromEntries([
   ['cook','Goblin kucharz',2,1,4,1,2,'guild'],
   ['ogre','Ogr',7,3,8,4,1,'guard'],
 ].map(([type,name,power,food,price,min,count,talent])=>{
-  const info={
-    fort:'+2 siły w Twierdzy',mine:'+2 siły w Kopalni',cave:'+2 siły w Jaskini',
+  const trip=trips.find(s=>s.key===talent)
+  const info=trip ? `+2 siły na wyprawie „${trip.name}”` : {
     guild:'+2 siły przy kontrakcie',steal:'Kradnie 3 złota zamiast 1',
     sabotage:'Sabotaż odbiera 4 siły zamiast 2',guard:'Blokuje 2 intrygi zamiast 1'
   }[talent]
@@ -31,11 +36,6 @@ export const units = Object.fromEntries([
 }))
 export const label = u => units[u.type].name + ' #' + u.id
 export const amounts = a => a.map((n,i)=>n ? n+' '+resources[i] : '').filter(Boolean).join(', ')
-export const trips=[
-  {key:'fort',name:'Twierdza',min:4,loot:[5,0,0],points:2},
-  {key:'mine',name:'Kopalnia',min:3,loot:[2,0,3],points:2},
-  {key:'cave',name:'Jaskinia',min:5,loot:[3,2,0],points:3}
-]
 export const contracts=[
   {key:'guild',name:'Napad na bank',min:6,metal:2,loot:[7,0,0],points:4},
   {key:'guild',name:'Budowa murów',min:8,metal:3,loot:[3,0,0],points:6},
